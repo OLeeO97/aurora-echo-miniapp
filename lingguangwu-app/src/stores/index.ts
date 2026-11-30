@@ -36,8 +36,10 @@ export const useUserStore = defineStore('user', () => {
 export interface DisplayCard {
   id: string
   content: string
+  createdAt: string
   tier: number
   ideaCount: number
+  ideas: string[]
 }
 
 export const useTodayStore = defineStore('today', () => {
@@ -52,8 +54,10 @@ export const useTodayStore = defineStore('today', () => {
     return {
       id: raw.id,
       content: raw.content || raw.excerpt || '',
+      createdAt: raw.createdAt || '',
       tier: raw.cardTier ?? 0,
       ideaCount: raw.ideaCount ?? 0,
+      ideas: raw.ideas ?? [],
     }
   }
 
@@ -69,8 +73,18 @@ export const useTodayStore = defineStore('today', () => {
       } else {
         insufficient.value = false
         tip.value = ''
-        cards.value = (res?.cards || []).map(normalize)
-        candidatePool.value = res?.candidatePool || []
+        const freshCards = (res?.cards || []).map(normalize)
+        const freshPool = res?.candidatePool || []
+        candidatePool.value = freshPool
+
+        if (cards.value.length === 0) {
+          cards.value = freshCards
+        } else {
+          const byId = new Map<string, DisplayCard>()
+          freshCards.forEach((c: DisplayCard) => byId.set(c.id, c))
+          freshPool.forEach((c: any) => byId.set(c.id, normalize(c)))
+          cards.value = cards.value.map((c) => byId.get(c.id) || c)
+        }
       }
       groupVersion.value += 1
     } finally {
@@ -99,19 +113,23 @@ export const useTodayStore = defineStore('today', () => {
     }
   }
 
-  function shuffleLocal() {
-    if (candidatePool.value.length < 5) {
+  function shuffleLocal(excludeIds: string[] = []) {
+    const pool = candidatePool.value.filter((c: any) => !excludeIds.includes(c.id))
+    if (pool.length < 5) {
       uni.showToast({ title: '候选卡片不足', icon: 'none' })
-      return
+      return false
     }
-    const picked = [...candidatePool.value].sort(() => Math.random() - 0.5).slice(0, 5)
+    const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 5)
     cards.value = picked.map((c: any) => ({
       id: c.id,
       content: c.excerpt || '',
+      createdAt: c.createdAt || '',
       tier: c.cardTier ?? 0,
-      ideaCount: 0,
+      ideaCount: c.ideaCount ?? 0,
+      ideas: c.ideas ?? [],
     }))
     groupVersion.value += 1
+    return true
   }
 
   return {

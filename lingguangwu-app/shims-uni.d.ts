@@ -1,4 +1,5 @@
 /// <reference types='@dcloudio/types' />
+/// <reference types='vite/client' />
 import 'vue'
 
 declare module '@vue/runtime-core' {

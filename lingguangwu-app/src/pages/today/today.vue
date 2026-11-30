@@ -1,6 +1,8 @@
 <template>
   <view class="page">
-    <view class="header">
+    <!-- 状态栏占位 -->
+    <view class="status-bar" :style="{ height: statusBarHeight + 'rpx' }"></view>
+    <view class="header" :style="{ paddingRight: capsuleGap + 'rpx' }">
       <view class="brand-group">
         <text class="brand">灵 光 晤</text>
         <help-tip />
@@ -36,6 +38,8 @@
               :index="idx"
               :total="todayStore.cards.length"
               :exiting="exiting"
+              :idea-count="card.ideaCount"
+              :ideas="card.ideas"
             />
           </view>
         </view>
@@ -69,6 +73,11 @@ import FanCard from '../../components/fan-card/fan-card.vue'
 import CardModal from '../../components/card-modal/card-modal.vue'
 import HelpTip from '../../components/help-tip/help-tip.vue'
 
+const sysInfo = uni.getSystemInfoSync()
+const statusBarHeight = Math.round((sysInfo.statusBarHeight ?? 20) * 750 / sysInfo.windowWidth)
+const menuBtn = typeof uni.getMenuButtonBoundingClientRect === 'function' ? uni.getMenuButtonBoundingClientRect() : null
+const capsuleGap = menuBtn?.left ? Math.round((sysInfo.windowWidth - menuBtn.left) * 750 / sysInfo.windowWidth) + 16 : 210
+
 const todayStore = useTodayStore()
 const userStore = useUserStore()
 const flippedSet = ref<string[]>([])
@@ -81,15 +90,20 @@ const modalCard = ref<any>(null)
 
 /** 翻面状态按日期缓存：当日点开后不再合上 */
 const FLIP_KEY_PREFIX = 'lingguangwu_flipped_'
+const SEEN_KEY_PREFIX = 'lingguangwu_seen_'
 function todayKey() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
 }
 function flipKey() { return `${FLIP_KEY_PREFIX}${userStore.userId}_${todayKey()}` }
+function seenKey() { return `${SEEN_KEY_PREFIX}${userStore.userId}_${todayKey()}` }
+const seenSet = ref<string[]>([])
 
 onMounted(() => {
   const saved = uni.getStorageSync(flipKey())
   flippedSet.value = Array.isArray(saved) ? saved : []
+  const seen = uni.getStorageSync(seenKey())
+  seenSet.value = Array.isArray(seen) ? seen : []
   todayStore.fetchToday()
 })
 onShow(() => {
@@ -131,6 +145,10 @@ function onCardTap(idx: number) {
     // 未翻面 → 翻面（单向，当日保持）
     flippedSet.value.push(id)
     uni.setStorageSync(flipKey(), flippedSet.value)
+    if (!seenSet.value.includes(id)) {
+      seenSet.value.push(id)
+      uni.setStorageSync(seenKey(), seenSet.value)
+    }
   }
 }
 
@@ -140,7 +158,8 @@ function onModalUpdated() {
 
 async function onShuffle() {
   if (swapping.value) return
-  if (todayStore.candidatePool.length < 5) {
+  const available = todayStore.candidatePool.filter((c: any) => !seenSet.value.includes(c.id))
+  if (available.length < 5) {
     uni.showToast({ title: '候选卡片不足', icon: 'none' })
     return
   }
@@ -150,8 +169,8 @@ async function onShuffle() {
   exiting.value = true
   await sleep(400)
 
-  // 换数据并清空翻面态
-  todayStore.shuffleLocal()
+  // 换数据时排除当日已翻开的卡片
+  todayStore.shuffleLocal(seenSet.value)
   flippedSet.value = []
   uni.setStorageSync(flipKey(), flippedSet.value)
 
@@ -173,6 +192,7 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
 </script>
 
 <style scoped>
+.status-bar { flex: none; background: #FAF7F0; }
 .page {
   min-height: 100vh; display: flex; flex-direction: column;
   background: #FAF7F0; padding-bottom: 116rpx; box-sizing: border-box;
@@ -194,8 +214,8 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
 .empty-icon { font-size: 72rpx; color: rgba(200,137,90,0.3); margin-bottom: 32rpx; }
 .state-text { font-size: 28rpx; color: #7B6F64; text-align: center; line-height: 1.6; word-break: break-word; overflow-wrap: break-word; }
 .state-hint { font-size: 24rpx; color: #A89E94; margin-top: 24rpx; }
-.cards-area { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.cards-stage { position: relative; width: 100%; height: 780rpx; margin-top: 48rpx; }
+.cards-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cards-stage { position: relative; width: 100%; height: 780rpx; margin-top: 12rpx; }
 .card-slot {
   position: absolute;
   width: 264rpx;

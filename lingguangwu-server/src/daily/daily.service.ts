@@ -53,15 +53,40 @@ export class DailyService implements OnModuleInit {
       return { insufficient: true, tip: INSUFFICIENT_TIP };
     }
 
-    const cards = await this.prisma.card.findMany({
+    let cards = await this.prisma.card.findMany({
       where: { id: { in: ids }, userId, deletedAt: null },
-      include: { _count: { select: { ideas: true } } },
+      include: {
+        _count: { select: { ideas: true } },
+        ideas: { select: { content: true }, orderBy: { createdAt: 'asc' } },
+      },
     });
+    if (cards.length < DAILY_COUNT) {
+      // 组内有卡片被删除：丢弃旧组，重新生成完整的一组
+      await this.prisma.dailyGroup.deleteMany({
+        where: { userId, groupDate: this.today() },
+      });
+      const freshIds = await this.ensureGroup(userId);
+      if (!freshIds) {
+        return { insufficient: true, tip: INSUFFICIENT_TIP };
+      }
+      cards = await this.prisma.card.findMany({
+        where: { id: { in: freshIds }, userId, deletedAt: null },
+        include: {
+          _count: { select: { ideas: true } },
+          ideas: { select: { content: true }, orderBy: { createdAt: 'asc' } },
+        },
+      });
+      if (cards.length < DAILY_COUNT) {
+        return { insufficient: true, tip: INSUFFICIENT_TIP };
+      }
+    }
     const view = cards.map((card) => ({
       id: card.id,
       content: card.content,
+      createdAt: card.createdAt.toISOString(),
       cardTier: deriveTier(card._count.ideas),
       ideaCount: card._count.ideas,
+      ideas: card.ideas.map((idea) => idea.content),
     }));
 
     const candidates = await this.candidates(userId);
@@ -70,7 +95,10 @@ export class DailyService implements OnModuleInit {
       candidatePool: candidates.map((card) => ({
         id: card.id,
         date: card.cardDate.toISOString().slice(0, 10),
-        excerpt: card.content.slice(0, 60),
+        createdAt: card.createdAt.toISOString(),
+        excerpt: card.content,
+        ideaCount: card.ideaCount,
+        ideas: card.ideas,
         cardStyle: card.cardStyle,
         lastReviewDate: card.lastReviewDate?.toISOString().slice(0, 10) ?? null,
         cardTier: deriveTier(card.ideaCount),
@@ -111,9 +139,11 @@ export class DailyService implements OnModuleInit {
     id: string;
     content: string;
     cardDate: Date;
+    createdAt: Date;
     cardStyle: string;
     lastReviewDate: Date | null;
     ideaCount: number;
+    ideas: string[];
   }>> {
     const config = await this.prisma.userConfig.findUnique({
       where: { userId },
@@ -147,9 +177,11 @@ export class DailyService implements OnModuleInit {
         id: true,
         content: true,
         cardDate: true,
+        createdAt: true,
         cardStyle: true,
         lastReviewDate: true,
         _count: { select: { ideas: true } },
+        ideas: { select: { content: true }, orderBy: { createdAt: 'asc' } },
       },
       orderBy: { cardDate: 'desc' },
     });
@@ -157,9 +189,11 @@ export class DailyService implements OnModuleInit {
       id: row.id,
       content: row.content,
       cardDate: row.cardDate,
+      createdAt: row.createdAt,
       cardStyle: row.cardStyle,
       lastReviewDate: row.lastReviewDate,
       ideaCount: row._count.ideas,
+      ideas: row.ideas.map((idea) => idea.content),
     }));
   }
 

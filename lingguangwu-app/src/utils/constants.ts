@@ -1,5 +1,7 @@
-/** 后端 API 地址（开发用本地，上线改成 https://api.你的域名） */
-export const API_BASE = 'https://api.xueqintong.cn'
+/** 后端 API 地址：dev 模式连本地后端，build 模式连线上域名 */
+export const API_BASE = import.meta.env.DEV
+  ? 'http://localhost:3001'
+  : 'https://api.xueqintong.cn'
 
 /** 本地存储 key */
 export const TOKEN_KEY = 'lingguangwu_token'

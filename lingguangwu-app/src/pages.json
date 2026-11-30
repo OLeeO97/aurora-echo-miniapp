@@ -10,26 +10,30 @@
       "path": "pages/today/today",
       "style": {
         "navigationBarTitleText": "灵光晤",
-        "enablePullDownRefresh": true
+        "enablePullDownRefresh": true,
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/editor/editor",
       "style": {
-        "navigationBarTitleText": "写卡片"
+        "navigationBarTitleText": "写卡片",
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/warehouse/warehouse",
       "style": {
         "navigationBarTitleText": "卡片仓库",
-        "enablePullDownRefresh": true
+        "enablePullDownRefresh": true,
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/settings/settings",
       "style": {
-        "navigationBarTitleText": "设置"
+        "navigationBarTitleText": "设置",
+        "navigationStyle": "custom"
       }
     }
   ],

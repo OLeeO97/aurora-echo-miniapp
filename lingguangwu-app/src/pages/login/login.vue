@@ -1,14 +1,5 @@
 <template>
   <view class="login-page">
-    <!-- 顶栏：品牌 + 齿轮 -->
-    <view class="appbar">
-      <view class="brand-group">
-        <text class="brand">灵 光 晤</text>
-        <help-tip />
-      </view>
-      <view class="gear-btn" @tap="goSettings"></view>
-    </view>
-
     <!-- 居中登录卡片 -->
     <view class="login-wrap">
       <view class="login-card">
@@ -26,7 +17,6 @@
 import { ref } from 'vue'
 import { useUserStore } from '../../stores'
 import { wechatLoginCode } from '../../platform/auth/wechat'
-import HelpTip from '../../components/help-tip/help-tip.vue'
 
 const loading = ref(false)
 const userStore = useUserStore()
@@ -45,23 +35,10 @@ async function handleLogin() {
     loading.value = false
   }
 }
-function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
 </script>
 
 <style scoped>
 .login-page { min-height: 100vh; display: flex; flex-direction: column; background: #FAF7F0; }
-.appbar {
-  height: 96rpx; flex: none; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 32rpx; border-bottom: 1rpx solid #EFE9DE; background: #FAF7F0;
-}
-.brand { font-size: 34rpx; font-weight: 400; letter-spacing: 8rpx; color: #332922; }
-.brand-group { display: flex; align-items: center; }
-.help-tip { margin-left: 8rpx; }
-.gear-btn {
-  width: 36rpx; height: 36rpx;
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM4QjgxNzYiIHN0cm9rZS13aWR0aD0iMS41Ij48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzIi8+PHBhdGggZD0iTTEyIDN2Mk0xMiAxOXYyTTIxIDEyaC0yTTUgMTJIM00xOC40IDUuNmwtMS40IDEuNE03IDE3bC0xLjQgMS40TTE4LjQgMTguNCAxNyAxN003IDcgNS42IDUuNiIvPjwvc3ZnPg==");
-  background-size: contain; background-repeat: no-repeat; background-position: center;
-}
 .login-wrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; padding: 0 48rpx; box-sizing: border-box; }
 .login-card {
   width: 100%; margin-top: -64rpx; padding: 48rpx;

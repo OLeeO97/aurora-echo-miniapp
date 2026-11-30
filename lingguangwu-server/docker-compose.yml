@@ -6,6 +6,8 @@ services:
       POSTGRES_USER: lgw
       POSTGRES_PASSWORD: lgw_prod_2026
       POSTGRES_DB: lingguangwu
+    ports:
+      - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     networks: [lgw]

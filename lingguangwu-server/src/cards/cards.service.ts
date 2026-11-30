@@ -22,7 +22,7 @@ export class CardsService {
     const trash = group === 'trash';
     const cards = await this.prisma.card.findMany({
       where: { userId, deletedAt: trash ? { not: null } : null },
-      orderBy: { cardDate: 'desc' },
+      orderBy: { createdAt: 'desc' },
       include: { _count: { select: { ideas: true } } },
     });
     return cards.map((card) => {

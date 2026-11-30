@@ -1,6 +1,8 @@
 <template>
   <view class="page">
-    <view class="appbar">
+    <!-- 状态栏占位 -->
+    <view class="status-bar" :style="{ height: statusBarHeight + 'rpx' }"></view>
+    <view class="appbar" :style="{ paddingRight: capsuleGap + 'rpx' }">
       <view class="brand-group">
         <text class="brand">灵 光 晤</text>
         <help-tip />
@@ -32,6 +34,11 @@ import { ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/help-tip/help-tip.vue'
 
+const sysInfo = uni.getSystemInfoSync()
+const statusBarHeight = Math.round((sysInfo.statusBarHeight ?? 20) * 750 / sysInfo.windowWidth)
+const menuBtn = typeof uni.getMenuButtonBoundingClientRect === 'function' ? uni.getMenuButtonBoundingClientRect() : null
+const capsuleGap = menuBtn?.left ? Math.round((sysInfo.windowWidth - menuBtn.left) * 750 / sysInfo.windowWidth) + 16 : 210
+
 const content = ref('')
 const saving = ref(false)
 const focused = ref(true)
@@ -57,6 +64,7 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
 </script>
 
 <style scoped>
+.status-bar { flex: none; background: #FAF7F0; }
 .page { min-height: 100vh; display: flex; flex-direction: column; background: #FAF7F0; padding-bottom: 116rpx; box-sizing: border-box; }
 .appbar {
   height: 96rpx; flex: none; display: flex; align-items: center; justify-content: space-between;

@@ -22,6 +22,8 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
     }
   }
 
+  console.log('[API 请求]', method, `${API_BASE}${url}`, '参数:', data, '带token:', needAuth)
+
   return new Promise((resolve, reject) => {
     uni.request({
       url: `${API_BASE}${url}`,
@@ -30,6 +32,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
       header,
       success: (res) => {
         const status = res.statusCode
+        console.log('[API 响应]', method, url, '状态:', status, '数据:', res.data)
         if (status >= 200 && status < 300) {
           resolve(res.data as T)
         } else if (status === 401) {
@@ -44,6 +47,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
         }
       },
       fail: (err) => {
+        console.error('[API 失败]', method, url, err)
         uni.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
         reject(err)
       },

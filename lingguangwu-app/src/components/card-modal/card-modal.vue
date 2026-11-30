@@ -11,13 +11,14 @@
       </view>
 
       <!-- 主体 -->
-      <scroll-view class="popup-body" scroll-y>
+      <view class="popup-body">
         <view class="detail-card" :class="`tier-${tier}`">
           <view class="memo-corner"></view>
           <view class="detail-tier-mark"><tier-mark :mark="tier" size="sm" /></view>
 
           <!-- 卡片正文（编辑态） -->
-          <view v-if="editingCard" class="detail-card-inner inline-edit">
+          <scroll-view v-if="editingCard" class="detail-scroll detail-card-inner inline-edit" scroll-y
+            :show-scrollbar="detailScrolling" @touchmove="onDetailScroll">
             <textarea
               class="inline-textarea"
               v-model="editCardText"
@@ -28,12 +29,19 @@
               <text class="inline-btn primary" @tap="onSaveCard">保存</text>
               <text class="inline-btn" @tap="editingCard = false">取消</text>
             </view>
-          </view>
+          </scroll-view>
           <!-- 卡片正文（展示态） -->
-          <view v-else class="detail-card-inner">
-            <text class="detail-text">{{ card.content }}</text>
-          </view>
+          <scroll-view v-else class="detail-scroll detail-card-inner" :scroll-y="card.content?.length > 60"
+            :show-scrollbar="detailScrolling" @touchmove="onDetailScroll">
+            <view class="detail-content">
+              <text class="detail-time">{{ formatTime(card.createdAt) }}</text>
+              <text class="detail-text">{{ card.content }}</text>
+            </view>
+          </scroll-view>
 
+          <view class="detail-divider"></view>
+          <scroll-view class="idea-scroll" :scroll-y="ideas.length > 2"
+            :show-scrollbar="ideaScrolling" @touchmove="onIdeaScroll">
           <!-- 想法记录 -->
           <view class="idea-head">
             <text>想法记录</text>
@@ -69,8 +77,9 @@
           </block>
 
           <view v-if="ideas.length === 0" class="idea-empty">还没有想法，落笔为记。</view>
+          </scroll-view>
         </view>
-      </scroll-view>
+      </view>
 
       <!-- 新想法输入区（按需展开） -->
       <view v-if="composerOpen" class="idea-composer show">
@@ -115,6 +124,20 @@ const editingIdeaIdx = ref(-1)
 const editIdeaText = ref('')
 const composerOpen = ref(false)
 const newIdea = ref('')
+const detailScrolling = ref(false)
+const ideaScrolling = ref(false)
+let detailScrollTimer: ReturnType<typeof setTimeout> | null = null
+let ideaScrollTimer: ReturnType<typeof setTimeout> | null = null
+function onDetailScroll() {
+  detailScrolling.value = true
+  if (detailScrollTimer) clearTimeout(detailScrollTimer)
+  detailScrollTimer = setTimeout(() => { detailScrolling.value = false }, 600)
+}
+function onIdeaScroll() {
+  ideaScrolling.value = true
+  if (ideaScrollTimer) clearTimeout(ideaScrollTimer)
+  ideaScrollTimer = setTimeout(() => { ideaScrolling.value = false }, 600)
+}
 
 watch(() => props.visible, (v) => {
   if (v && props.card) {
@@ -131,7 +154,9 @@ async function loadIdeas() {
   catch { ideas.value = [] }
 }
 function formatTime(iso: string) {
+  if (!iso) return ''
   const d = new Date(iso)
+  if (isNaN(d.getTime())) return ''
   return `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
 }
 function onClose() { emit('close') }
@@ -230,10 +255,14 @@ async function onSubmitIdea() {
 .detail-card {
   position: relative; border-radius: 24rpx;
   padding: 48rpx;
+  height: 720rpx; display: flex; flex-direction: column; box-sizing: border-box;
   border: 2rpx solid rgba(255,255,255,0.62);
   backdrop-filter: blur(36rpx) saturate(1.12);
   box-shadow: 0 32rpx 80rpx rgba(50,38,26,0.16), inset 0 2rpx 0 rgba(255,255,255,0.72);
 }
+.detail-scroll { flex: 1; min-height: 0; }
+.detail-divider { height: 2rpx; background: rgba(150,130,105,0.28); flex: none; margin: 24rpx 0; }
+.idea-scroll { flex: 1; min-height: 0; }
 .detail-card.tier-0 { background: rgba(255,253,248,0.84); color: #2C2620; }
 .detail-card.tier-1 { background: rgba(246,223,194,0.82); color: #2C2620; }
 .detail-card.tier-2 {
@@ -257,20 +286,22 @@ async function onSubmitIdea() {
   width: 24rpx; height: 24rpx; opacity: 0.7;
   background-size: contain; background-repeat: no-repeat; background-position: center;
 }
-.detail-text { font-size: 34rpx; line-height: 1.8; color: inherit; font-weight: 400; word-break: break-word; overflow-wrap: break-word; }
+.detail-content { display: flex; flex-direction: column; }
+.detail-time { font-size: 20rpx; color: #B5A99C; margin-bottom: 12rpx; }
+.detail-text { font-size: 34rpx; line-height: 1.8; color: inherit; font-weight: 500; word-break: break-word; overflow-wrap: break-word; }
 .idea-head {
   display: flex; align-items: baseline; justify-content: space-between;
-  font-size: 24rpx; color: #A09284;
+  font-size: 26rpx; font-weight: 600; color: #6E6154;
   margin: 48rpx 8rpx 16rpx; padding-left: 48rpx;
 }
 .idea-item { padding: 16rpx 0 16rpx 48rpx; border: 0; }
 .idea-top { display: flex; align-items: center; justify-content: space-between; }
 .idea-actions { display: flex; align-items: center; gap: 16rpx; }
-.idea-remove, .idea-edit { font-size: 24rpx; padding: 8rpx; }
+.idea-remove, .idea-edit { font-size: 20rpx; padding: 8rpx; }
 .idea-remove { color: #B0A69B; }
 .idea-edit { color: #B87A3F; }
-.idea-time { font-size: 24rpx; color: #A89E94; }
-.idea-content { font-size: 24rpx; line-height: 1.7; margin-top: 8rpx; white-space: pre-wrap; word-break: break-word; overflow-wrap: break-word; color: #8D8176; }
+.idea-time { font-size: 20rpx; color: #B5A99C; }
+.idea-content { font-size: 26rpx; line-height: 1.7; margin-top: 8rpx; white-space: pre-wrap; word-break: break-word; overflow-wrap: break-word; color: #5E5348; }
 .idea-empty { font-size: 24rpx; color: #B0A69B; padding: 8rpx 8rpx 16rpx 48rpx; }
 
 /* 编辑态：照抄原型 325-338 行 */
@@ -290,10 +321,10 @@ async function onSubmitIdea() {
 .inline-btn.primary { background: #B87A3F; border-color: #B87A3F; color: #FFFFFF; }
 
 /* tier-2 深色适配 */
-.detail-card.tier-2 .idea-time, .detail-card.tier-2 .idea-empty { color: rgba(242,230,212,0.48); }
-.detail-card.tier-2 .idea-content { color: rgba(242,230,212,0.72); }
+.detail-card.tier-2 .detail-time, .detail-card.tier-2 .idea-time, .detail-card.tier-2 .idea-empty { color: rgba(242,230,212,0.48); }
+.detail-card.tier-2 .idea-content { color: rgba(242,230,212,0.86); }
 .detail-card.tier-2 .memo-corner { border-color: rgba(242,230,212,0.3); }
-.detail-card.tier-2 .idea-head { color: rgba(242,230,212,0.62); }
+.detail-card.tier-2 .idea-head { color: rgba(242,230,212,0.82); }
 .detail-card.tier-2 .idea-edit { color: #E4C98F; }
 .detail-card.tier-2 .idea-remove { color: rgba(242,230,212,0.5); }
 

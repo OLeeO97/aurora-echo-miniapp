@@ -1,5 +1,7 @@
 <template>
   <view class="page">
+    <!-- 状态栏占位 -->
+    <view class="status-bar" :style="{ height: statusBarHeight + 'rpx' }"></view>
     <view class="appbar">
       <text class="back-btn" @tap="goBack">‹ 返回</text>
       <text class="appbar-title">设置</text>
@@ -63,6 +65,9 @@ import { ref } from 'vue'
 import { api } from '../../api'
 import { useUserStore } from '../../stores'
 
+const sysInfo = uni.getSystemInfoSync()
+const statusBarHeight = Math.round((sysInfo.statusBarHeight ?? 20) * 750 / sysInfo.windowWidth)
+
 const rangeOptions = ['最近 30 天', '最近 90 天', '最近 365 天', '全部']
 const rangeValues = [30, 90, 365, -1]
 const dedupeOptions = ['3 天', '7 天', '30 天']
@@ -120,6 +125,7 @@ function onLogout() {
 </script>
 
 <style scoped>
+.status-bar { flex: none; background: #FAF7F0; }
 .page { min-height: 100vh; background: #FAF7F0; }
 .appbar {
   height: 96rpx; display: flex; align-items: center; justify-content: space-between;
