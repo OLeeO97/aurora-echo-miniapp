@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵光晤 · 高保真原型</title>
+<style>
+  :root {
+    --bg: #FAF7F0;
+    --paper: #FFFFFF;
+    --ink: #332922;
+    --muted: #A89E94;
+    --accent: #B87A3F;
+    --accent-soft: #F6E2CB;
+    --line: #EFE9DE;
+    --brown: #2E2620;
+    --apricot: #D9A36A;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px 44px;
+  }
+
+  .prototype { width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+  /* ---------- 原型导航条 ---------- */
+  .proto-nav {
+    width: 100%;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(51, 41, 34, 0.04);
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .proto-title { font-size: 12px; color: var(--muted); margin-right: 4px; letter-spacing: 0.02em; }
+  .proto-btn {
+    font: inherit; font-size: 12px; line-height: 1;
+    padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper); color: #7B6F64; cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.12s;
+  }
+  .proto-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .proto-btn:active { transform: scale(0.94); background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .proto-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .proto-hint { font-size: 11px; color: var(--muted); text-align: center; }
+
+  /* ---------- 手机外框 ---------- */
+  .phone {
+    position: relative;
+    width: 375px; height: 812px; flex: none;
+    background: var(--bg);
+    border: 1px solid #EDE6DA;
+    border-radius: 30px;
+    box-shadow: 0 4px 12px rgba(51, 41, 34, 0.07);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .statusbar {
+    height: 30px; flex: none;
+    padding: 0 18px 0 21px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 600; color: var(--ink);
+  }
+  .status-left { display: flex; align-items: center; gap: 5px; }
+  .moon { width: 11px; height: 11px; }
+  .status-right { display: flex; align-items: center; gap: 5px; }
+  .signal { display: flex; align-items: flex-end; gap: 2px; height: 10px; }
+  .signal i { display: block; width: 2px; background: var(--ink); border-radius: 1px; }
+  .signal i:nth-child(1) { height: 4px; }
+  .signal i:nth-child(2) { height: 6px; }
+  .signal i:nth-child(3) { height: 8px; }
+  .signal i:nth-child(4) { height: 10px; }
+  .wifi { width: 13px; height: 10px; }
+  .battery {
+    width: 20px; height: 10px; border: 1px solid var(--ink); border-radius: 2px; padding: 1px; position: relative;
+  }
+  .battery::after { content: ""; position: absolute; right: -3px; top: 3px; width: 2px; height: 4px; background: var(--ink); border-radius: 0 1px 1px 0; }
+  .battery span { display: block; width: 85%; height: 100%; background: var(--ink); border-radius: 1px; }
+
+  /* ---------- 通用 ---------- */
+  .screen { display: none; flex: 1; min-height: 0; flex-direction: column; position: relative; background: var(--bg); }
+  .screen.active { display: flex; }
+
+  .appbar {
+    height: 48px; flex: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .brand { font-size: 15px; font-weight: 400; letter-spacing: 4px; color: var(--ink); }
+  .gear-btn { border: 0; background: none; padding: 4px; color: #8B8176; cursor: pointer; line-height: 0; }
+  .gear-btn svg { width: 18px; height: 18px; }
+  .back-btn { font: inherit; font-size: 13px; border: 0; background: none; color: #7B6F64; padding: 4px 0; cursor: pointer; min-width: 48px; text-align: left; }
+  .appbar-title { font-size: 14px; letter-spacing: 2px; }
+  .detail-actions { display: flex; align-items: center; gap: 10px; }
+  .text-btn { font: inherit; font-size: 12px; border: 0; background: none; color: #8B8176; padding: 4px 0; cursor: pointer; }
+  .text-btn:hover { color: var(--accent); }
+  .text-btn.danger { color: #9A5A4D; }
+
+  .content { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px 20px; }
+  .content::-webkit-scrollbar { width: 4px; }
+  .content::-webkit-scrollbar-thumb { background: #E5DDCF; border-radius: 2px; }
+
+  .primary-btn {
+    font: inherit; font-size: 14px; font-weight: 500;
+    color: #FFFFFF; background: var(--accent); border: 1px solid var(--accent);
+    border-radius: 10px; padding: 11px 18px; cursor: pointer;
+  }
+  .primary-btn:hover { background: #A96D34; }
+
+  /* ---------- 底部 tabBar ---------- */
+  .tabbar {
+    height: 58px; flex: none; position: relative;
+    border-top: 1px solid var(--line); background: var(--paper);
+    display: flex; align-items: center;
+  }
+  .tab {
+    flex: 1; border: 0; background: none; font: inherit; font-size: 12px;
+    color: var(--muted); cursor: pointer; padding: 0; height: 100%;
+  }
+  .tab.active { color: var(--accent); font-weight: 600; }
+  .tab-left { justify-content: flex-end; padding-right: 28px; }
+  .tab-right { justify-content: flex-start; padding-left: 28px; }
+  .plus-halo {
+    position: absolute; left: 50%; top: -17px; transform: translateX(-50%);
+    width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .plus-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 0;
+    background: var(--accent); color: #FFFFFF; font-size: 26px; line-height: 40px;
+    text-align: center; cursor: pointer;
+  }
+  .plus-btn:hover { background: #A96D34; }
+
+  /* ---------- 1. 登录 ---------- */
+  .login-wrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; padding: 0 24px; }
+  .login-card {
+    width: 100%; margin-top: -34px; padding: 26px 22px 24px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 2px 7px rgba(51, 41, 34, 0.04);
+  }
+  .login-card h1 { font-size: 21px; font-weight: 600; margin: 0 0 8px; letter-spacing: 0.01em; }
+  .login-desc { font-size: 12px; color: var(--muted); margin: 0 0 24px; }
+  .wechat-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; }
+  .wechat-icon { width: 18px; height: 18px; color: #FFFFFF; }
+  .login-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 16px; }
+  .file-no { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 10px; color: #B7ADA1; }
+
+  /* ---------- 2. 今日卡片 ---------- */
+  .home-content { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .fan { position: relative; width: 100%; height: 390px; margin-top: 6px; }
+  .fan-card {
+    position: absolute; width: 132px; height: 184px; cursor: pointer;
+    perspective: 900px; border-radius: 20px;
+    transition: transform 0.28s ease, left 0.28s ease, top 0.28s ease;
+  }
+  .fan-card:hover { filter: brightness(1.03); }
+  .fan-card[data-pos="0"] { --rest-rotate: -13deg; left: 8px; top: 22px; transform: rotate(var(--rest-rotate)); z-index: 1; }
+  .fan-card[data-pos="1"] { --rest-rotate: 1deg; left: 105px; top: 6px; transform: rotate(var(--rest-rotate)); z-index: 3; }
+  .fan-card[data-pos="2"] { --rest-rotate: 12deg; left: 206px; top: 22px; transform: rotate(var(--rest-rotate)); z-index: 2; }
+  .fan-card[data-pos="3"] { --rest-rotate: -9deg; left: 64px; top: 196px; transform: rotate(var(--rest-rotate)); z-index: 4; }
+  .fan-card[data-pos="4"] { --rest-rotate: 8deg; left: 160px; top: 196px; transform: rotate(var(--rest-rotate)); z-index: 5; }
+
+  /* 3D 翻面：封面即分类玻璃质感，翻面显示正文；两面全程圆角 */
+  .fan-card-flipper {
+    position: relative; width: 100%; height: 100%; border-radius: 20px;
+    transform-style: preserve-3d; transform: rotateY(180deg);
+    transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.2, 1);
+  }
+  .fan-card.flipped .fan-card-flipper { transform: rotateY(0deg); }
+  .card-face {
+    position: absolute; inset: 0; border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    -webkit-backdrop-filter: blur(16px) saturate(1.15);
+    backdrop-filter: blur(16px) saturate(1.15);
+    box-shadow: 0 10px 26px rgba(60, 45, 30, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(120, 95, 65, 0.06);
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    overflow: hidden;
+  }
+  .card-front { display: flex; align-items: center; justify-content: center; padding: 7px; }
+  .card-back {
+    transform: rotateY(180deg);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* 卡面中心：低饱和小图形，最高级为雪花片；右上角极小等级标 */
+  .cover-mark { width: 20px; height: 20px; opacity: 0.9; }
+  .tier-corner { position: absolute; top: 11px; right: 12px; width: 11px; height: 11px; opacity: 0.72; }
+  .fan-card .card-front .tier-corner-sm { width: 8px; height: 8px; top: 9px; right: 10px; opacity: 0.55; }
+
+  /* 再来一组：柔和左飞出 / 右飞入，结束后直接停在原位（无二次位移） */
+  @keyframes flyOut {
+    from { transform: translateX(0) rotate(var(--rest-rotate)) scale(1); opacity: 1; }
+    to { transform: translateX(-190px) rotate(calc(var(--rest-rotate) - 12deg)) scale(0.94); opacity: 0; }
+  }
+  @keyframes flyIn {
+    from { transform: translateX(190px) rotate(calc(var(--rest-rotate) + 12deg)) scale(0.94); opacity: 0; }
+    to { transform: translateX(0) rotate(var(--rest-rotate)) scale(1); opacity: 1; }
+  }
+  .fan.fly-out .fan-card { animation: flyOut 0.36s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  .fan.fly-in .fan-card { animation: flyIn 0.46s cubic-bezier(0.22, 0.72, 0.24, 1) forwards; }
+
+  .fan-card-inner {
+    width: 100%; height: 100%; border-radius: 14px; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px 12px 26px;
+  }
+  .fan-decor { width: 14px; height: 14px; opacity: 0.88; }
+  .fan-excerpt {
+    position: absolute; left: 14px; right: 14px; bottom: 15px;
+    font-size: 10px; line-height: 1.5; text-align: center; opacity: 0.76;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  /* 分类玻璃质感：0 浅米白（≈70%）/ 1 淡橘（≈70%）/ 2 深棕黑雪花（≈70%） */
+  .fan-card.tier-0 .card-face { background: rgba(255, 253, 248, 0.72); color: #4A3F35; }
+  .fan-card.tier-1 .card-face { background: rgba(230, 172, 120, 0.70); color: #4A3524; }
+  .fan-card.tier-2 .card-face {
+    background: linear-gradient(145deg, rgba(64, 52, 42, 0.94), rgba(38, 30, 24, 0.95));
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #EFE2CE;
+    box-shadow: 0 12px 30px rgba(40, 30, 20, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  .fan-card.tier-2 .fan-excerpt { opacity: 0.68; }
+  /* 图形低饱和：三角灰褐 / 四角深橘 / 雪花暗金 */
+  .fan-card.tier-0 .cover-mark, .fan-card.tier-0 .tier-corner { color: #9B8B78; }
+  .fan-card.tier-1 .cover-mark, .fan-card.tier-1 .tier-corner { color: #8C5C39; }
+  .fan-card.tier-2 .cover-mark, .fan-card.tier-2 .tier-corner,
+  .repo-card.tier-2 .repo-mark, .detail-card.tier-2 .detail-tier-mark { color: #E4C98F; }
+
+  .again-btn {
+    width: calc(100% - 20px); margin-top: 6px; padding: 11px 16px;
+    background: #FFFFFF; border: 1px solid var(--accent); border-radius: 999px;
+    font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); cursor: pointer;
+    box-shadow: 0 2px 5px rgba(184, 122, 63, 0.12);
+    transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .again-btn:hover { background: var(--accent-soft); }
+  .again-btn:active { transform: scale(0.96); background: var(--accent); color: #FFFFFF; }
+  .insufficient {
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    width: 100%; min-height: 330px; text-align: center; padding: 20px;
+  }
+  .insufficient.show { display: flex; }
+  .insufficient-mark {
+    width: 46px; height: 46px; border-radius: 50%; border: 1px solid #E5DDCF;
+    background: #F1ECE2; color: var(--accent); margin-bottom: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .insufficient-text { font-size: 14px; color: var(--ink); line-height: 1.7; }
+  .insufficient-sub { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
+
+  /* ---------- 3. 写卡片 ---------- */
+  .editor-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 2px 7px rgba(51, 41, 34, 0.04); padding: 20px 18px; margin-top: 4px;
+  }
+  .field-label { display: block; font-size: 12px; color: #8C8177; margin-bottom: 10px; }
+  .seed-input {
+    font: inherit; font-size: 13px; line-height: 1.75; color: var(--ink);
+    width: 100%; height: 190px; padding: 12px; border: 1px solid #E7DFD1;
+    border-radius: 11px; resize: none; outline: none; background: var(--paper);
+  }
+  .seed-input::placeholder { color: #B0A69B; }
+  .seed-input:focus { border-color: var(--accent); }
+  .editor-card .save-btn { width: 100%; margin-top: 16px; }
+
+  /* ---------- 4. 卡片详情（苹果备忘录式，少线条） ---------- */
+  .detail-card {
+    position: relative; border-radius: 20px; padding: 24px 22px 22px;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    -webkit-backdrop-filter: blur(18px) saturate(1.12); backdrop-filter: blur(18px) saturate(1.12);
+    box-shadow: 0 16px 40px rgba(50, 38, 26, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+  .detail-card.tier-0 { background: rgba(255, 253, 248, 0.84); color: #2C2620; }
+  .detail-card.tier-1 { background: rgba(246, 223, 194, 0.82); color: #2C2620; }
+  .detail-card.tier-2 {
+    background: linear-gradient(145deg, rgba(58, 47, 38, 0.95), rgba(36, 29, 23, 0.96));
+    border-color: rgba(255, 255, 255, 0.16); color: #F2E6D4;
+  }
+  .detail-card-inner {
+    position: relative; min-height: 120px; padding: 2px 2px 4px 20px;
+    display: flex; flex-direction: column; align-items: flex-start;
+  }
+  /* 备忘录引用角标 + 右上角等级小图标 */
+  .memo-corner {
+    position: absolute; left: 0; top: 2px; width: 12px; height: 20px;
+    border-left: 2px solid rgba(150, 130, 105, 0.42);
+    border-top: 2px solid rgba(150, 130, 105, 0.42);
+    border-radius: 2px 0 0 0;
+  }
+  .detail-tier-mark { position: absolute; top: 0; right: 0; width: 12px; height: 12px; opacity: 0.7; }
+  .detail-text { font-size: 16px; line-height: 1.8; color: inherit; font-weight: 400; }
+  .idea-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    font-size: 11px; color: #A09284; margin: 24px 2px 6px; padding-left: 20px;
+  }
+  .idea-item { padding: 9px 0 9px 20px; border: 0; }
+  .idea-top { display: flex; align-items: center; justify-content: space-between; }
+  .idea-actions { display: flex; align-items: center; gap: 8px; }
+  .idea-remove, .idea-edit { border: 0; background: none; font: inherit; font-size: 10px; cursor: pointer; padding: 2px; }
+  .idea-remove { color: #B0A69B; }
+  .idea-remove:hover { color: #9A5A4D; }
+  .idea-edit { color: var(--accent); }
+  .idea-edit:hover { color: #8C5428; }
+  .inline-edit { gap: 10px; }
+  .inline-textarea {
+    font: inherit; font-size: 13px; line-height: 1.75; color: var(--ink);
+    width: 100%; min-height: 110px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 12px; outline: none;
+    background: rgba(255, 255, 255, 0.86); resize: vertical;
+  }
+  .inline-textarea:focus { border-color: var(--accent); }
+  .idea-item .inline-textarea { min-height: 70px; margin-top: 6px; }
+  .inline-actions { display: flex; gap: 8px; }
+  .inline-btn {
+    font: inherit; font-size: 11px; padding: 6px 14px; border-radius: 8px;
+    border: 1px solid var(--line); background: #FFFFFF; color: var(--ink); cursor: pointer;
+  }
+  .inline-btn.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .idea-time { font-size: 10px; color: #A89E94; }
+  .idea-content { font-size: 12px; line-height: 1.7; margin-top: 3px; white-space: pre-wrap; color: #8D8176; }
+  .idea-empty { font-size: 12px; color: #B0A69B; padding: 4px 2px 8px 20px; }
+  .detail-card.tier-2 .idea-time, .detail-card.tier-2 .idea-empty { color: rgba(242, 230, 212, 0.48); }
+  .detail-card.tier-2 .idea-content { color: rgba(242, 230, 212, 0.72); }
+  .detail-card.tier-2 .memo-corner { border-color: rgba(242, 230, 212, 0.3); }
+  .detail-card.tier-2 .idea-head { color: rgba(242, 230, 212, 0.62); }
+  .detail-card.tier-2 .idea-edit { color: #E4C98F; }
+  .detail-card.tier-2 .idea-remove { color: rgba(242, 230, 212, 0.5); }
+
+  /* ---------- 5. 卡片仓库 ---------- */
+  .repo-tabs {
+    display: flex; margin: 2px 0 10px; border: 1px solid var(--line);
+    border-radius: 11px; overflow: hidden; background: #FBF8F1;
+  }
+  .repo-tab {
+    flex: 1; font: inherit; line-height: 1.2; color: #7B6F64;
+    border: 0; border-right: 1px solid var(--line); background: transparent;
+    padding: 8px 2px 6px; cursor: pointer; text-align: center;
+  }
+  .repo-tab:last-child { border-right: 0; }
+  .tab-icon { display: block; width: 17px; height: 17px; margin: 0 auto 3px; }
+  .repo-tab strong { display: block; font-size: 12px; font-weight: 600; color: var(--ink); }
+  .repo-tab.active { background: var(--accent-soft); color: var(--accent); }
+  .repo-tab.active strong { color: var(--accent); }
+  .group-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: #8C8177; padding: 16px 2px 10px;
+    border-bottom: 1px solid var(--line); margin-bottom: 12px;
+  }
+  .card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .repo-card {
+    position: relative; min-height: 122px;
+    border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 14px; padding: 10px 9px 26px;
+    -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15);
+    box-shadow: 0 6px 18px rgba(60, 45, 30, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.65); cursor: pointer;
+    font-size: 11.5px; line-height: 1.6; overflow: hidden;
+  }
+  .repo-card.tier-0 { background: rgba(255, 253, 248, 0.72); color: #4A3F35; }
+  .repo-card.tier-1 { background: rgba(230, 172, 120, 0.70); color: #4A3524; }
+  .repo-card.tier-2 {
+    background: linear-gradient(145deg, rgba(64, 52, 42, 0.94), rgba(38, 30, 24, 0.95));
+    border-color: rgba(255, 255, 255, 0.16); color: #EFE2CE;
+  }
+  .repo-card.trash { padding-bottom: 36px; }
+  .repo-card:nth-child(3n + 2) { transform: rotate(-1deg); }
+  .repo-card:nth-child(3n) { transform: rotate(1deg); }
+  .repo-card:hover { box-shadow: 0 8px 22px rgba(60, 45, 30, 0.14); }
+  .repo-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .repo-mark { position: absolute; top: 8px; right: 8px; width: 11px; height: 11px; opacity: 0.82; }
+  .repo-actions { position: absolute; left: 8px; right: 8px; bottom: 6px; display: flex; gap: 6px; }
+  .mini-btn {
+    flex: 1; font: inherit; font-size: 10px; line-height: 1.2;
+    padding: 4px 2px; border: 1px solid currentColor; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.72); color: inherit; cursor: pointer;
+  }
+  .mini-btn.danger { color: #9A5A4D; }
+
+  /* ---------- 6. 设置页 ---------- */
+  .account-card {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 2px 6px rgba(51, 41, 34, 0.04); padding: 16px; margin-bottom: 16px;
+  }
+  .account-avatar {
+    width: 46px; height: 46px; flex: none; border-radius: 50%;
+    background: var(--accent-soft); border: 1px solid #E8C9A4;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent); font-size: 18px;
+  }
+  .account-name { font-size: 15px; font-weight: 600; }
+  .account-status { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .settings-group {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 2px 6px rgba(51, 41, 34, 0.04);
+    padding: 6px 16px; margin-bottom: 16px;
+  }
+  .settings-group-title {
+    font-size: 11px; color: var(--muted); letter-spacing: 0.04em;
+    padding: 12px 0 6px;
+  }
+  .setting-row {
+    width: 100%; min-height: 46px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font: inherit; font-size: 13px; color: var(--ink);
+    border: 0; border-bottom: 1px solid var(--line);
+    background: none; padding: 10px 0; text-align: left;
+  }
+  .settings-group .setting-row:last-child { border-bottom: 0; }
+  button.setting-row { cursor: pointer; }
+  button.setting-row:hover { color: var(--accent); }
+  .setting-row.danger { color: #9A5A4D; }
+  .setting-row .chev { color: var(--muted); font-size: 17px; }
+  .settings-select {
+    font: inherit; font-size: 12px; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px;
+    background: #FBF8F1; padding: 6px 8px; max-width: 130px;
+  }
+  .settings-select:focus { outline: none; border-color: var(--accent); }
+  .readonly-value { font-size: 12px; color: var(--muted); }
+  .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch-track {
+    position: absolute; inset: 0; background: #D9D2C8; border-radius: 11px;
+    cursor: pointer; transition: background 0.18s;
+  }
+  .switch-track::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF;
+    transition: transform 0.18s;
+  }
+  .switch input:checked + .switch-track { background: var(--accent); }
+  .switch input:checked + .switch-track::after { transform: translateX(18px); }
+  .settings-note { font-size: 11px; color: var(--muted); line-height: 1.7; padding: 10px 2px 4px; }
+
+  .secondary-btn {
+    font: inherit; font-size: 13px; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 10px; padding: 9px 16px; cursor: pointer;
+  }
+  .secondary-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .confirm-mask {
+    display: none; position: absolute; inset: 0; z-index: 20;
+    background: rgba(250, 247, 240, 0.92);
+    align-items: center; justify-content: center;
+  }
+  .confirm-mask.show { display: flex; }
+  .confirm-card {
+    width: 272px; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: 0 3px 10px rgba(51, 41, 34, 0.08);
+    padding: 20px; text-align: center;
+  }
+  .confirm-title { font-size: 15px; font-weight: 600; }
+  .confirm-desc { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
+  .confirm-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .confirm-actions button { flex: 1; }
+
+  /* ---------- 卡片弹层（抽卡效果 · 苹果备忘录式） ---------- */
+  .card-overlay { display: none; position: absolute; inset: 0; z-index: 15; }
+  .card-overlay.show { display: block; }
+  .card-backdrop {
+    position: absolute; inset: 0; background: rgba(84, 72, 60, 0.42);
+    -webkit-backdrop-filter: blur(16px) saturate(0.9); backdrop-filter: blur(16px) saturate(0.9);
+  }
+  @keyframes overlayFade { from { opacity: 0; } to { opacity: 1; } }
+  .card-overlay.show .card-backdrop { animation: overlayFade 0.24s both; }
+  .card-popup {
+    position: absolute; left: 50%; top: 50%; width: calc(100% - 36px); max-height: 90%;
+    display: flex; flex-direction: column; background: transparent; overflow: visible;
+  }
+  @keyframes popupRise {
+    from { opacity: 0; transform: translate(-50%, calc(-50% + 30px)) perspective(900px) rotateY(-13deg) scale(0.95); }
+    to { opacity: 1; transform: translate(-50%, -50%) perspective(900px) rotateY(0deg) scale(1); }
+  }
+  .card-overlay.show .card-popup { animation: popupRise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .popup-head {
+    flex: none; display: flex; align-items: center; gap: 12px;
+    padding: 0 2px 10px; border: 0; background: transparent;
+  }
+  .popup-title { flex: 1; font-size: 12px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0,0,0,0.18); }
+  .popup-head .text-btn { font-size: 11px; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 3px rgba(0,0,0,0.18); }
+  .popup-head .text-btn.danger { color: rgba(255, 226, 220, 0.92); }
+  .popup-close {
+    width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    color: #FFFFFF; cursor: pointer; padding: 0;
+  }
+  .popup-close svg { width: 13px; height: 13px; }
+  .popup-body { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 2px 8px; }
+  .popup-body::-webkit-scrollbar { width: 4px; }
+  .popup-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.35); border-radius: 2px; }
+
+  /* 底部短胶囊按钮：橘色半透明「写想法」+ 灰色「收起」 */
+  .popup-actions {
+    flex: none; display: flex; gap: 10px; justify-content: center;
+    padding: 18px 16px 20px;
+  }
+  .idea-toggle-btn {
+    min-width: 96px; padding: 9px 18px; border-radius: 999px;
+    border: 1px solid rgba(184, 122, 63, 0.45);
+    background: rgba(184, 122, 63, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+    text-shadow: 0 1px 2px rgba(80, 45, 20, 0.18);
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .idea-toggle-btn:hover { background: rgba(184, 122, 63, 0.68); }
+  .idea-toggle-btn:active { transform: scale(0.95); }
+  .collapse-btn {
+    min-width: 78px; padding: 9px 18px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.26); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    color: #FFFFFF; font: inherit; font-size: 12px; cursor: pointer;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .collapse-btn:hover { background: rgba(255, 255, 255, 0.38); }
+  .collapse-btn:active { transform: scale(0.95); }
+  .idea-composer { display: none; flex: none; padding: 0 2px 12px; }
+  .idea-composer.show { display: block; }
+  .idea-composer textarea {
+    width: 100%; min-height: 72px; padding: 11px 13px; border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.55); background: rgba(255, 253, 248, 0.82);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    font: inherit; font-size: 13px; line-height: 1.6; color: var(--ink);
+    outline: none; resize: none;
+  }
+  .idea-composer textarea::placeholder { color: #B0A69B; }
+  .idea-composer .composer-submit {
+    display: block; margin: 8px 0 0 auto; padding: 7px 18px; border-radius: 999px;
+    border: 1px solid rgba(184, 122, 63, 0.45); background: rgba(184, 122, 63, 0.55);
+    color: #FFFFFF; font: inherit; font-size: 11px; cursor: pointer;
+  }
+  .idea-composer .composer-submit:active { transform: scale(0.96); }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%);
+    background: var(--ink); color: #FFFFFF; font-size: 12px; padding: 8px 16px;
+    border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    z-index: 30; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="prototype">
+
+  <div class="proto-nav">
+    <span class="proto-title">原型导航</span>
+    <button class="proto-btn active" type="button" data-target="login">登录</button>
+    <button class="proto-btn" type="button" data-target="home">今日卡片</button>
+    <button class="proto-btn" type="button" id="btnToggleInsufficient" title="切换候选不足状态">候选不足态</button>
+    <button class="proto-btn" type="button" data-target="editor">写卡片</button>
+    <button class="proto-btn" type="button" id="btnDemoPopup" title="从今日卡片演示卡片弹层">卡片弹层</button>
+    <button class="proto-btn" type="button" data-target="repo">卡片仓库</button>
+    <button class="proto-btn" type="button" data-target="settings">设置</button>
+  </div>
+
+  <div class="phone">
+    <div class="statusbar">
+      <div class="status-left">
+        <span>23:21</span>
+        <svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M14.2 2.3A10.2 10.2 0 1 0 21.7 17 8.6 8.6 0 0 1 14.2 2.3z"></path></svg>
+      </div>
+      <div class="status-right">
+        <span class="signal"><i></i><i></i><i></i><i></i></span>
+        <svg class="wifi" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M1.5 4.2C4.3 1.8 11.7 1.8 14.5 4.2"></path>
+          <path d="M3.8 6.8C5.9 5 10.1 5 12.2 6.8"></path>
+          <path d="M6.2 9.4C7.2 8.6 8.8 8.6 9.8 9.4"></path>
+        </svg>
+        <span class="battery"><span></span></span>
+      </div>
+    </div>
+
+    <!-- 1. 登录 -->
+    <section class="screen active" id="scr-login">
+      <div class="appbar">
+        <span class="brand">灵 光 晤</span>
+        <button class="gear-btn" type="button" id="gearLogin" aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5l-1.5 1.5M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"></path>
+            <path d="M9.6 2.9h4.8l.7 2.4 2 .9 2.3-1 2.4 4.2-1.7 1.8v2.6l1.7 1.8-2.4 4.2-2.3-1-2 .9-.7 2.4H9.6l-.7-2.4-2-.9-2.3 1-2.4-4.2L5.9 14V11.4L4.2 9.6l2.4-4.2 2.3 1 2-.9z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="login-wrap">
+        <div class="login-card">
+          <h1>登录灵光晤</h1>
+          <p class="login-desc">微信一键登录，让想法安心留存</p>
+          <button class="primary-btn wechat-btn" id="btnLogin" type="button">
+            <svg class="wechat-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2C6.9 3.2 2.8 6.6 2.8 10.8c0 2.4 1.4 4.6 3.6 6l-.9 3 3.4-1.7c1 .3 2 .4 3.1.4h.6a6.7 6.7 0 0 1-.2-1.6c0-4.1 3.9-7.3 8.8-7.3h.5C20.4 5.9 16.7 3.2 12 3.2z"></path><path d="M21.2 13.3c0-3.1-3-5.6-6.7-5.6s-6.7 2.5-6.7 5.6 3 5.6 6.7 5.6c.8 0 1.6-.1 2.3-.3l2.6 1.3-.7-2.3c1.5-1 2.5-2.6 2.5-4.3z"></path></svg>
+            微信一键登录
+          </button>
+          <div class="login-note">不绑手机号 · 多设备同步</div>
+        </div>
+        <div class="file-no">湘ICP备2025103206号-2</div>
+      </div>
+    </section>
+
+    <!-- 2. 今日卡片 -->
+    <section class="screen" id="scr-home">
+      <div class="appbar">
+        <span class="brand">灵 光 晤</span>
+        <button class="gear-btn" type="button" data-gear aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5l-1.5 1.5M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"></path>
+            <path d="M9.6 2.9h4.8l.7 2.4 2 .9 2.3-1 2.4 4.2-1.7 1.8v2.6l1.7 1.8-2.4 4.2-2.3-1-2 .9-.7 2.4H9.6l-.7-2.4-2-.9-2.3 1-2.4-4.2L5.9 14V11.4L4.2 9.6l2.4-4.2 2.3 1 2-.9z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="content home-content">
+        <div class="fan" id="fan"></div>
+        <div class="insufficient" id="insufficientTip">
+          <div class="insufficient-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"></path></svg></div>
+          <div class="insufficient-text">需要 5 条卡片才能开始随机推送</div>
+          <div class="insufficient-sub">当前候选不足 5 张，先去写几张种子想法吧。</div>
+        </div>
+        <button class="again-btn" id="btnAgain" type="button">再来一组</button>
+      </div>
+      <div class="tabbar">
+        <button class="tab tab-left active" type="button" data-tab="home">今日卡片</button>
+        <button class="tab tab-right" type="button" data-tab="repo">卡片仓库</button>
+        <div class="plus-halo"><button class="plus-btn" id="btnPlusHome" type="button" aria-label="写卡片">+</button></div>
+      </div>
+    </section>
+
+    <!-- 3. 写卡片 -->
+    <section class="screen" id="scr-editor">
+      <div class="appbar">
+        <span class="brand">灵 光 晤</span>
+        <button class="gear-btn" type="button" data-gear aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5l-1.5 1.5M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"></path>
+            <path d="M9.6 2.9h4.8l.7 2.4 2 .9 2.3-1 2.4 4.2-1.7 1.8v2.6l1.7 1.8-2.4 4.2-2.3-1-2 .9-.7 2.4H9.6l-.7-2.4-2-.9-2.3 1-2.4-4.2L5.9 14V11.4L4.2 9.6l2.4-4.2 2.3 1 2-.9z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="content">
+        <div class="editor-card">
+          <label class="field-label" for="seedInput">种子想法 *</label>
+          <textarea class="seed-input" id="seedInput" placeholder="记录此刻想法，期待未来再次相见..."></textarea>
+          <button class="primary-btn save-btn" id="btnSave" type="button">保存</button>
+        </div>
+      </div>
+      <div class="tabbar">
+        <button class="tab tab-left" type="button" data-tab="home">今日卡片</button>
+        <button class="tab tab-right" type="button" data-tab="repo">卡片仓库</button>
+        <div class="plus-halo"><button class="plus-btn" id="btnPlusEditor" type="button" aria-label="写卡片">+</button></div>
+      </div>
+    </section>
+
+    <!-- 5. 卡片仓库 -->
+    <section class="screen" id="scr-repo">
+      <div class="appbar">
+        <span class="brand">灵 光 晤</span>
+        <button class="gear-btn" type="button" data-gear aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5l-1.5 1.5M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5"></path>
+            <path d="M9.6 2.9h4.8l.7 2.4 2 .9 2.3-1 2.4 4.2-1.7 1.8v2.6l1.7 1.8-2.4 4.2-2.3-1-2 .9-.7 2.4H9.6l-.7-2.4-2-.9-2.3 1-2.4-4.2L5.9 14V11.4L4.2 9.6l2.4-4.2 2.3 1 2-.9z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="content">
+        <div class="repo-tabs" id="repoTabs"></div>
+        <div id="repoGroups"></div>
+      </div>
+      <div class="tabbar">
+        <button class="tab tab-left" type="button" data-tab="home">今日卡片</button>
+        <button class="tab tab-right active" type="button" data-tab="repo">卡片仓库</button>
+        <div class="plus-halo"><button class="plus-btn" id="btnPlusRepo" type="button" aria-label="写卡片">+</button></div>
+      </div>
+    </section>
+
+    <!-- 6. 设置 -->
+    <section class="screen" id="scr-settings">
+      <div class="appbar">
+        <button class="back-btn" id="btnSettingsBack" type="button">‹ 返回</button>
+        <span class="appbar-title">设置</span>
+        <span style="width:48px"></span>
+      </div>
+      <div class="content">
+        <div class="account-card">
+          <div class="account-avatar">晤</div>
+          <div>
+            <div class="account-name">写卡片的人</div>
+            <div class="account-status">已登录（微信一键登录）</div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">卡片推送配置</div>
+          <div class="setting-row">
+            <span>时间范围</span>
+            <select class="settings-select" id="setRange">
+              <option value="30">最近 30 天</option>
+              <option value="90" selected>最近 90 天</option>
+              <option value="365">最近 365 天</option>
+              <option value="-1">全部</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>是否包含当天</span>
+            <label class="switch">
+              <input type="checkbox" id="setToday">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <span>去重周期</span>
+            <select class="settings-select" id="setDedupe">
+              <option value="3">3 天</option>
+              <option value="7" selected>7 天</option>
+              <option value="30">30 天</option>
+            </select>
+          </div>
+          <div class="setting-row"><span>每日张数</span><span class="readonly-value">5 张（固定）</span></div>
+          <div class="settings-note">配置仅在本原型中展示，修改后下次生成卡片时生效。</div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">关于</div>
+          <div class="setting-row"><span>版本号</span><span class="readonly-value">v1.0.0</span></div>
+          <button class="setting-row" id="btnUsage" type="button"><span>使用说明</span><span class="chev">›</span></button>
+        </div>
+
+        <div class="settings-group">
+          <button class="setting-row danger" id="btnClearCache" type="button">清除本地缓存</button>
+          <button class="setting-row danger" id="btnLogout" type="button">退出登录</button>
+        </div>
+      </div>
+
+      <div class="confirm-mask" id="settingsConfirm">
+        <div class="confirm-card">
+          <div class="confirm-title" id="confirmTitle">确认操作</div>
+          <div class="confirm-desc" id="confirmDesc"></div>
+          <div class="confirm-actions">
+            <button class="secondary-btn" id="confirmCancel" type="button">取消</button>
+            <button class="primary-btn" id="confirmOk" type="button">确认</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card-overlay" id="cardOverlay">
+      <div class="card-backdrop" id="cardBackdrop"></div>
+      <div class="card-popup" id="cardPopup">
+        <div class="popup-head">
+          <span class="popup-title">卡片内容</span>
+          <button class="text-btn" id="popupEdit" type="button">编辑卡片</button>
+          <button class="text-btn danger" id="popupDelete" type="button">删除</button>
+          <button class="popup-close" id="popupClose" type="button" aria-label="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"></path></svg>
+          </button>
+        </div>
+        <div class="popup-body" id="popupBody"></div>
+        <div class="idea-composer" id="ideaComposer">
+          <textarea id="ideaInput" placeholder="写下新想法..." maxlength="200"></textarea>
+          <button class="composer-submit" id="btnSubmitIdea" type="button">提交</button>
+        </div>
+        <div class="popup-actions">
+          <button class="idea-toggle-btn" id="btnToggleIdea" type="button">写想法</button>
+          <button class="collapse-btn" id="btnCollapse" type="button">收起</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="confirm-mask" id="globalConfirm">
+      <div class="confirm-card">
+        <div class="confirm-title" id="globalConfirmTitle">确认操作</div>
+        <div class="confirm-desc" id="globalConfirmDesc"></div>
+        <div class="confirm-actions">
+          <button class="secondary-btn" id="globalConfirmCancel" type="button">取消</button>
+          <button class="primary-btn" id="globalConfirmOk" type="button">确认</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="proto-hint">静态高保真原型 · 数据与状态仅保存在当前页面，刷新后恢复初始状态；“候选不足态”按钮用于演示候选 &lt;5 张时的提示。<br>分类由卡片下方新想法条数派生（0 / 1–4 / ≥5），回收站为软删除演示；今日卡片先点击翻面、再点击弹起卡片详情，真实版当天新写的卡片次日才进候选池。</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var cards = [
+    { id: 'c1', text: '好的书，读第一遍是故事，读第二遍是道理，读第三遍是自己。', group: '昨天', deleted: false, ideas: [
+      { time: '11-25 20:10', content: '再读一遍，发现书里的自己换了个人。' },
+      { time: '11-26 08:30', content: '今天回看，这句话仍然成立。' }
+    ] },
+    { id: 'c2', text: '今天煮的咖啡，水温又高了两度。', group: '昨天', deleted: false, ideas: [] },
+    { id: 'c3', text: '我总是沉不下心读长篇小说，但短篇散文总能让我安静下来。', group: '昨天', deleted: false, ideas: [] },
+    { id: 'c4', text: '袜子又丢了一只，我怀疑洗衣机里住着另一个世界。', group: '昨天', deleted: false, ideas: [
+      { time: '11-25 21:02', content: '它大概是在等我写一句悼词。' }
+    ] },
+    { id: 'c5', text: '需求变更了，而且是老板下午五点半告诉你的。', group: '昨天', deleted: false, ideas: [
+      { time: '11-25 18:10', content: '先记下来，明天再决定要不要推翻。' },
+      { time: '11-25 18:40', content: '第五次改了，这次终于说清楚了。' },
+      { time: '11-25 19:05', content: '把改动写进文档，省得再吵一遍。' },
+      { time: '11-25 20:20', content: '其实方向是对的，只是表达太急。' },
+      { time: '11-26 08:15', content: '回看这条，决定坚持原来的方案。' }
+    ] },
+
+    { id: 'c6', text: '妈妈发来了第 13 条语音，内容还是「吃饭了吗」。', group: '11月23日', deleted: false, ideas: [] },
+    { id: 'c7', text: '也许有一天，我会喜欢听摇滚。', group: '11月23日', deleted: false, ideas: [
+      { time: '11-23 21:10', content: '先找一张不那么吵的专辑。' },
+      { time: '11-23 21:30', content: '从吉他扫弦开始，好像可以接受。' },
+      { time: '11-24 07:50', content: '通勤路上试着听了半小时。' }
+    ] },
+    { id: 'c8', text: '成年人的崩溃，从便利店买第二份半价开始。', group: '11月23日', deleted: false, ideas: [] },
+    { id: 'c9', text: '书架上那本《百年孤独》，翻开七次，合上七次。', group: '11月23日', deleted: false, ideas: [
+      { time: '11-23 09:00', content: '这次从最后一章倒着读。' },
+      { time: '11-23 09:40', content: '人物名字还是像雨点一样多。' },
+      { time: '11-23 10:10', content: '做了一张人物关系表。' },
+      { time: '11-23 10:50', content: '终于分清楚了谁是谁。' },
+      { time: '11-24 08:20', content: '第八次翻开，希望这次能读完。' }
+    ] },
+    { id: 'c10', text: '每天写代码八小时，改自己昨天写的代码四小时。', group: '11月23日', deleted: false, ideas: [
+      { time: '11-23 16:20', content: '这说明我在进步，对吧。' },
+      { time: '11-24 09:15', content: '给昨天的自己留个注释。' }
+    ] },
+    { id: 'c11', text: '「有空吃饭」这句话，说完就再也没有空过。', group: '11月23日', deleted: false, ideas: [
+      { time: '11-23 19:30', content: '下次直接约时间，不说有空。' }
+    ] },
+
+    { id: 'c12', text: '电梯里的镜子总是在提醒我，别忘记整理领口。', group: '11月22日', deleted: false, ideas: [] },
+    { id: 'c13', text: '地铁上陌生人的手机屏保是一片海。', group: '11月22日', deleted: false, ideas: [
+      { time: '11-22 08:10', content: '海是不是也看过很多张陌生人的脸。' },
+      { time: '11-22 08:40', content: '想起去年在海边待的一下午。' },
+      { time: '11-22 09:05', content: '把那天的照片翻出来看了一遍。' },
+      { time: '11-22 12:20', content: '决定周末再去一次。' },
+      { time: '11-22 18:30', content: '查好了车票和天气。' },
+      { time: '11-23 07:45', content: '出发前把这条想法再读一遍。' }
+    ] },
+    { id: 'c14', text: '雨停之后，路面把整条街的灯都收了起来。', group: '11月22日', deleted: false, ideas: [
+      { time: '11-22 20:10', content: '像有人把夜晚擦亮了一层。' },
+      { time: '11-22 20:35', content: '踩过去的时候要轻一点。' },
+      { time: '11-22 21:00', content: '水洼里也有一个小城市。' },
+      { time: '11-23 07:30', content: '第二天路面干了，城市不见了。' }
+    ] },
+    { id: 'c15', text: '周末的菜市场，比任何闹钟都更能叫醒我。', group: '11月22日', deleted: false, ideas: [] },
+
+    { id: 'x1', text: '那天在旧书店翻到一张车票，忽然想起那趟列车。', group: '昨天', deleted: true, ideas: [
+      { time: '11-19 19:20', content: '票面上的日期已经看不清了。' }
+    ] }
+  ];
+
+  var groupOrder = ['今天', '昨天', '11月23日', '11月22日'];
+  var repoFilter = 0;
+  var inlineEditCard = false;
+  var inlineEditIdea = -1;
+  var pendingGlobalConfirm = '';
+  var pendingPurgeId = '';
+  var pendingRemoveIdea = -1;
+  var fanOrder = ['c1', 'c2', 'c3', 'c4', 'c5'];
+  var flippedIds = [];
+  var fanAnimating = false;
+  var currentDetailId = 'c1';
+  var detailReturn = 'home';
+  var ideaSeq = 0;
+  var toastTimer = null;
+  var screens = ['login', 'home', 'editor', 'repo', 'settings'];
+  var settingsReturn = 'home';
+  var pendingConfirm = '';
+  var insufficientMode = false;
+
+  function byId(id) { return document.getElementById(id); }
+
+  function escapeHtml(value) {
+    var map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(value).replace(/[&<>"']/g, function (ch) { return map[ch]; });
+  }
+
+  function findCard(id) {
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].id === id) { return cards[i]; }
+    }
+    return null;
+  }
+
+  function showToast(message) {
+    var toast = byId('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    if (toastTimer) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1800);
+  }
+
+  function go(screen) {
+    byId('cardOverlay').classList.remove('show');
+    screens.forEach(function (name) {
+      var node = byId('scr-' + name);
+      if (node) { node.classList.toggle('active', name === screen); }
+    });
+    var navButtons = document.querySelectorAll('.proto-btn[data-target]');
+    Array.prototype.forEach.call(navButtons, function (button) {
+      button.classList.toggle('active', button.getAttribute('data-target') === screen);
+    });
+  }
+
+  /* 统一分类：0 条=三角白卡，1–4 条=四角橘黄，≥5 条=五角金黄 */
+  function getTier(cardId) {
+    var card = findCard(cardId);
+    if (!card) { return 0; }
+    var count = card.ideas ? card.ideas.length : 0;
+    if (count === 0) { return 0; }
+    if (count <= 4) { return 1; }
+    return 2;
+  }
+
+  function tierClass(cardId) {
+    return 'tier-' + getTier(cardId);
+  }
+
+  /* 分类图形：低饱和、缩小；最高级用雪花片代替大五角星 */
+  function tierMarkSvg(tier, cssClass) {
+    var cls = cssClass || 'fan-decor';
+    if (tier === 0) {
+      return '<svg class="' + cls + '" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><path d="M16 6 28 27H4z"></path></svg>';
+    }
+    if (tier === 1) {
+      return '<svg class="' + cls + '" viewBox="0 0 32 32" fill="currentColor"><path d="M16 4 28 16 16 28 4 16z"></path></svg>';
+    }
+    return '<svg class="' + cls + '" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">' +
+             '<path d="M16 2v28M4.1 9l23.8 14M4.1 23 27.9 9"></path>' +
+             '<path d="m16 7-2.4-2.4M16 7l2.4-2.4M16 25l-2.4 2.4M16 25l2.4 2.4"></path>' +
+           '</svg>';
+  }
+
+  function trashSvg() {
+    return '<svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+             '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"></path>' +
+           '</svg>';
+  }
+
+  /* ---------- 今日卡片 ---------- */
+  function renderFan() {
+    var fan = byId('fan');
+    var tip = byId('insufficientTip');
+    var again = byId('btnAgain');
+    if (insufficientMode) {
+      fan.style.display = 'none';
+      tip.classList.add('show');
+      again.style.display = 'none';
+      return;
+    }
+    fan.style.display = 'block';
+    tip.classList.remove('show');
+    again.style.display = 'block';
+    fanOrder = fanOrder.filter(function (id) {
+      var card = findCard(id);
+      return card && !card.deleted;
+    });
+    var extras = cards.filter(function (card) {
+      return !card.deleted && fanOrder.indexOf(card.id) < 0;
+    }).map(function (card) { return card.id; });
+    while (fanOrder.length < 5 && extras.length) { fanOrder.push(extras.shift()); }
+    fan.innerHTML = fanOrder.map(function (id, index) {
+      var card = findCard(id);
+      if (!card) { return ''; }
+      var tier = getTier(card.id);
+      var flipped = flippedIds.indexOf(card.id) >= 0;
+      return '<div class="fan-card ' + tierClass(card.id) + (flipped ? ' flipped' : '') + '" data-pos="' + index + '" data-id="' + escapeHtml(card.id) + '">' +
+               '<div class="fan-card-flipper">' +
+                 '<div class="card-face card-front">' +
+                   '<div class="fan-card-inner">' +
+                     tierMarkSvg(tier, 'fan-decor') +
+                     '<div class="fan-excerpt">' + escapeHtml(card.text) + '</div>' +
+                   '</div>' +
+                   tierMarkSvg(tier, 'tier-corner tier-corner-sm') +
+                 '</div>' +
+                 '<div class="card-face card-back">' +
+                   tierMarkSvg(tier, 'cover-mark') +
+                   tierMarkSvg(tier, 'tier-corner') +
+                 '</div>' +
+               '</div>' +
+             '</div>';
+    }).join('');
+  }
+
+  function shuffleCards() {
+    if (fanAnimating) { return; }
+    fanAnimating = true;
+    var fan = byId('fan');
+    fan.classList.add('fly-out');
+
+    setTimeout(function () {
+      var pools = [[], [], []];
+      cards.forEach(function (card) {
+        if (!card.deleted) { pools[getTier(card.id)].push(card.id); }
+      });
+      var picked = [];
+      pools.forEach(function (pool) {
+        if (pool.length) { picked.push(pool[Math.floor(Math.random() * pool.length)]); }
+      });
+      var rest = cards.filter(function (card) {
+        return !card.deleted && picked.indexOf(card.id) < 0;
+      }).map(function (card) { return card.id; });
+      while (picked.length < 5 && rest.length) {
+        picked.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+      }
+      for (var i = picked.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = picked[i];
+        picked[i] = picked[j];
+        picked[j] = temp;
+      }
+      fanOrder = picked.slice(0, 5);
+      flippedIds = [];
+      renderFan();
+      fan.classList.remove('fly-out');
+      fan.classList.add('fly-in');
+      showToast('已换一组卡片');
+
+      setTimeout(function () {
+        fan.classList.remove('fly-in');
+        fanAnimating = false;
+      }, 470);
+    }, 380);
+  }
+
+  /* ---------- 卡片仓库 ---------- */
+  function renderRepoTabs() {
+    var counts = [0, 0, 0, 0];
+    cards.forEach(function (card) {
+      if (card.deleted) { counts[3] += 1; } else { counts[getTier(card.id)] += 1; }
+    });
+    var icons = [
+      tierMarkSvg(0, 'tab-icon'),
+      tierMarkSvg(1, 'tab-icon'),
+      tierMarkSvg(2, 'tab-icon'),
+      trashSvg()
+    ];
+    byId('repoTabs').innerHTML = icons.map(function (icon, index) {
+      return '<button class="repo-tab' + (repoFilter === index ? ' active' : '') + '" type="button" data-filter="' + index + '" aria-label="分类筛选 ' + index + '">' +
+               icon + '<strong>' + counts[index] + '</strong>' +
+             '</button>';
+    }).join('');
+  }
+
+  function renderRepo() {
+    renderRepoTabs();
+    var html = '';
+    var list = cards.filter(function (card) {
+      if (repoFilter === 3) { return card.deleted; }
+      return !card.deleted && getTier(card.id) === repoFilter;
+    });
+    groupOrder.forEach(function (group) {
+      var groupList = list.filter(function (card) { return card.group === group; });
+      if (groupList.length === 0) { return; }
+      html += '<div class="group-head"><span>' + escapeHtml(group) + ' · ' + groupList.length + ' 张</span><span>›</span></div>';
+      html += '<div class="card-grid">' + groupList.map(function (card) {
+        var tier = getTier(card.id);
+        var bottom = repoFilter === 3
+          ? '<div class="repo-actions">' +
+              '<button class="mini-btn" type="button" data-restore="' + escapeHtml(card.id) + '">恢复</button>' +
+              '<button class="mini-btn danger" type="button" data-purge="' + escapeHtml(card.id) + '">永久删除</button>' +
+            '</div>'
+          : '';
+        return '<div class="repo-card ' + tierClass(card.id) + (repoFilter === 3 ? ' trash' : '') + '" data-id="' + escapeHtml(card.id) + '">' +
+                 '<div class="repo-text">' + escapeHtml(card.text) + '</div>' +
+                 tierMarkSvg(tier, 'repo-mark') + bottom +
+               '</div>';
+      }).join('') + '</div>';
+    });
+    if (!html) { html = '<div class="idea-empty">这一类暂时没有卡片。</div>'; }
+    byId('repoGroups').innerHTML = html;
+  }
+
+  /* ---------- 卡片弹层（替代详情页 · 备忘录式） ---------- */
+  function renderCardPopup(id) {
+    var card = findCard(id) || cards[0];
+    if (!card) { return; }
+    currentDetailId = card.id;
+    var tier = getTier(card.id);
+
+    /* 备忘录引用角标 + 右上角等级小图标 */
+    var memoChrome = '<span class="memo-corner"></span>' + tierMarkSvg(tier, 'detail-tier-mark');
+
+    var cardInner;
+    if (inlineEditCard) {
+      cardInner = '<div class="detail-card-inner inline-edit">' +
+          '<textarea class="inline-textarea" id="inlineCardText" aria-label="编辑卡片正文">' + escapeHtml(card.text) + '</textarea>' +
+          '<div class="inline-actions">' +
+            '<button class="inline-btn primary inline-save-card" type="button" data-save-inline-card>保存</button>' +
+            '<button class="inline-btn inline-cancel" type="button" data-cancel-inline>取消</button>' +
+          '</div>' +
+        '</div>';
+    } else {
+      cardInner = '<div class="detail-card-inner">' +
+          '<div class="detail-text">' + escapeHtml(card.text) + '</div>' +
+        '</div>';
+    }
+
+    var ideasHtml = card.ideas.map(function (idea, index) {
+      if (inlineEditIdea === index) {
+        return '<div class="idea-item">' +
+                 '<div class="idea-top"><span class="idea-time">' + escapeHtml(idea.time) + '</span></div>' +
+                 '<textarea class="inline-textarea" id="inlineIdeaText" aria-label="编辑想法">' + escapeHtml(idea.content) + '</textarea>' +
+                 '<div class="inline-actions">' +
+                   '<button class="inline-btn primary inline-save-idea" type="button" data-save-inline-idea="' + index + '">保存</button>' +
+                   '<button class="inline-btn inline-cancel" type="button" data-cancel-inline>取消</button>' +
+                 '</div>' +
+               '</div>';
+      }
+      return '<div class="idea-item">' +
+               '<div class="idea-top">' +
+                 '<span class="idea-time">' + escapeHtml(idea.time) + '</span>' +
+                 '<div class="idea-actions">' +
+                   '<button class="idea-edit" type="button" data-edit-idea="' + index + '">编辑</button>' +
+                   '<button class="idea-remove" type="button" data-remove-idea="' + index + '" aria-label="移除想法">移除</button>' +
+                 '</div>' +
+               '</div>' +
+               '<div class="idea-content">' + escapeHtml(idea.content) + '</div>' +
+             '</div>';
+    }).join('');
+
+    /* 正文与想法记录同处一张卡片，无分割线 */
+    var ideaSection =
+      '<div class="idea-head"><span>想法记录</span><span>' + card.ideas.length + ' 则</span></div>' +
+      (ideasHtml || '<div class="idea-empty">还没有想法，落笔为记。</div>');
+
+    byId('popupBody').innerHTML =
+      '<div class="detail-card ' + tierClass(card.id) + '">' +
+        memoChrome + cardInner + ideaSection +
+      '</div>';
+
+    byId('ideaInput').value = '';
+  }
+
+  function refreshTierViews() {
+    renderFan();
+    renderRepo();
+  }
+
+  function openCardPopup(id, from) {
+    detailReturn = from || 'home';
+    inlineEditCard = false;
+    inlineEditIdea = -1;
+    renderCardPopup(id);
+    byId('ideaComposer').classList.remove('show');
+    byId('btnToggleIdea').textContent = '写想法';
+    byId('cardOverlay').classList.add('show');
+  }
+
+  function closeCardPopup() {
+    byId('cardOverlay').classList.remove('show');
+    if (detailReturn === 'repo') { renderRepo(); } else { renderFan(); }
+  }
+
+  function submitIdea() {
+    var input = byId('ideaInput');
+    var text = input.value.trim();
+    if (!text) { showToast('请先写下新想法'); return; }
+    var card = findCard(currentDetailId);
+    if (!card) { return; }
+    ideaSeq += 1;
+    card.ideas.push({
+      time: '11-26 09:' + String(12 + ideaSeq).padStart(2, '0'),
+      content: text,
+    });
+    input.value = '';
+    byId('ideaComposer').classList.remove('show');
+    byId('btnToggleIdea').textContent = '写想法';
+    inlineEditCard = false;
+    inlineEditIdea = -1;
+    refreshTierViews();
+    renderCardPopup(card.id);
+    var content = byId('popupBody');
+    content.scrollTop = content.scrollHeight;
+    showToast('新想法已提交');
+  }
+
+  /* ---------- 写卡片（仅用于新建） ---------- */
+  function openEditor() {
+    byId('seedInput').value = '';
+    go('editor');
+  }
+
+  function saveCard() {
+    var text = byId('seedInput').value.trim();
+    if (!text) { showToast('请先写下种子想法'); return; }
+    var id = 'c' + Date.now();
+    cards.unshift({
+      id: id, text: text, group: '今天', deleted: false, ideas: []
+    });
+    fanOrder = [id].concat(fanOrder.slice(0, 4));
+    byId('seedInput').value = '';
+    refreshTierViews();
+    go('home');
+    showToast('种子想法已保存');
+  }
+
+  function returnFromDetail() {
+    closeCardPopup();
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  byId('btnLogin').addEventListener('click', function () {
+    renderFan();
+    go('home');
+    showToast('登录成功');
+  });
+
+  function activeScreenName() {
+    for (var i = 0; i < screens.length; i++) {
+      if (byId('scr-' + screens[i]).classList.contains('active')) { return screens[i]; }
+    }
+    return 'home';
+  }
+
+  function openSettings(from) {
+    settingsReturn = from || 'home';
+    byId('settingsConfirm').classList.remove('show');
+    go('settings');
+  }
+
+  function returnFromSettings() {
+    byId('settingsConfirm').classList.remove('show');
+    if (settingsReturn === 'repo') { renderRepo(); }
+    if (settingsReturn === 'home') { renderFan(); }
+    go(settingsReturn);
+  }
+
+  var gears = document.querySelectorAll('[data-gear]');
+  Array.prototype.forEach.call(gears, function (gear) {
+    gear.addEventListener('click', function () { openSettings(activeScreenName()); });
+  });
+  byId('gearLogin').addEventListener('click', function () { openSettings(activeScreenName()); });
+
+  var navButtons = document.querySelectorAll('.proto-btn[data-target]');
+  Array.prototype.forEach.call(navButtons, function (button) {
+    button.addEventListener('click', function () {
+      var target = button.getAttribute('data-target');
+      if (target === 'home') { renderFan(); }
+      if (target === 'repo') { renderRepo(); }
+      if (target === 'editor') { openEditor(null); }
+      if (target === 'settings') { openSettings(activeScreenName() === 'login' ? 'login' : 'home'); }
+      go(target);
+    });
+  });
+
+  var tabs = document.querySelectorAll('.tab[data-tab]');
+  Array.prototype.forEach.call(tabs, function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-tab');
+      if (target === 'home') { renderFan(); }
+      if (target === 'repo') { renderRepo(); }
+      go(target);
+    });
+  });
+
+  ['btnPlusHome', 'btnPlusEditor', 'btnPlusRepo'].forEach(function (id) {
+    byId(id).addEventListener('click', function () { openEditor(null); });
+  });
+
+  byId('btnSave').addEventListener('click', saveCard);
+  byId('btnAgain').addEventListener('click', shuffleCards);
+  byId('btnToggleInsufficient').addEventListener('click', function () {
+    insufficientMode = !insufficientMode;
+    this.classList.toggle('active', insufficientMode);
+    renderFan();
+    go('home');
+    showToast(insufficientMode ? '已切换到候选不足态' : '已恢复正常态');
+  });
+
+  byId('fan').addEventListener('click', function (event) {
+    var cardNode = event.target.closest('.fan-card');
+    if (!cardNode || fanAnimating) { return; }
+    var id = cardNode.getAttribute('data-id');
+    if (flippedIds.indexOf(id) < 0) {
+      flippedIds.push(id);
+      cardNode.classList.add('flipped');
+      showToast('卡片已翻开');
+      return;
+    }
+    openCardPopup(id, 'home');
+  });
+
+  byId('btnDemoPopup').addEventListener('click', function () {
+    go('home');
+    renderFan();
+    openCardPopup(currentDetailId, 'home');
+  });
+
+  byId('repoTabs').addEventListener('click', function (event) {
+    var tab = event.target.closest('.repo-tab');
+    if (!tab) { return; }
+    repoFilter = Number(tab.getAttribute('data-filter'));
+    renderRepo();
+  });
+
+  byId('repoGroups').addEventListener('click', function (event) {
+    var restore = event.target.closest('.mini-btn[data-restore]');
+    if (restore) {
+      var restored = findCard(restore.getAttribute('data-restore'));
+      if (restored) {
+        restored.deleted = false;
+        repoFilter = getTier(restored.id);
+        refreshTierViews();
+        showToast('卡片已恢复到正常列表');
+      }
+      return;
+    }
+    var purge = event.target.closest('.mini-btn[data-purge]');
+    if (purge) {
+      pendingGlobalConfirm = 'purge';
+      pendingPurgeId = purge.getAttribute('data-purge');
+      byId('globalConfirmTitle').textContent = '永久删除这张卡片？';
+      byId('globalConfirmDesc').textContent = '删除后无法恢复，这张卡片及其新想法将完全移除。';
+      byId('globalConfirm').classList.add('show');
+      return;
+    }
+    var cardNode = event.target.closest('.repo-card');
+    if (cardNode) {
+      var clicked = findCard(cardNode.getAttribute('data-id'));
+      if (clicked && !clicked.deleted) { openCardPopup(clicked.id, 'repo'); }
+    }
+  });
+
+  byId('popupBody').addEventListener('click', function (event) {
+    var saveCardInline = event.target.closest('.inline-save-card');
+    if (saveCardInline) {
+      var cardForSave = findCard(currentDetailId);
+      var cardTextarea = byId('inlineCardText');
+      var cardValue = cardTextarea ? cardTextarea.value.trim() : '';
+      if (!cardValue) { showToast('卡片内容不能为空'); return; }
+      if (cardForSave) { cardForSave.text = cardValue; }
+      inlineEditCard = false;
+      inlineEditIdea = -1;
+      refreshTierViews();
+      renderCardPopup(currentDetailId);
+      showToast('卡片已保存');
+      return;
+    }
+
+    var saveIdeaInline = event.target.closest('.inline-save-idea');
+    if (saveIdeaInline) {
+      var ownerForIdea = findCard(currentDetailId);
+      var ideaIndex = Number(saveIdeaInline.getAttribute('data-save-inline-idea'));
+      var ideaTextarea = byId('inlineIdeaText');
+      var ideaValue = ideaTextarea ? ideaTextarea.value.trim() : '';
+      if (!ideaValue) { showToast('想法内容不能为空'); return; }
+      if (ownerForIdea && ownerForIdea.ideas[ideaIndex]) {
+        ownerForIdea.ideas[ideaIndex].content = ideaValue;
+      }
+      inlineEditCard = false;
+      inlineEditIdea = -1;
+      renderCardPopup(currentDetailId);
+      showToast('新想法已保存');
+      return;
+    }
+
+    var cancelInline = event.target.closest('.inline-cancel');
+    if (cancelInline) {
+      inlineEditCard = false;
+      inlineEditIdea = -1;
+      renderCardPopup(currentDetailId);
+      return;
+    }
+
+    var editIdea = event.target.closest('.idea-edit[data-edit-idea]');
+    if (editIdea) {
+      inlineEditCard = false;
+      inlineEditIdea = Number(editIdea.getAttribute('data-edit-idea'));
+      renderCardPopup(currentDetailId);
+      return;
+    }
+
+    var removeIdea = event.target.closest('.idea-remove[data-remove-idea]');
+    if (removeIdea) {
+      pendingGlobalConfirm = 'removeIdea';
+      pendingRemoveIdea = Number(removeIdea.getAttribute('data-remove-idea'));
+      byId('globalConfirmTitle').textContent = '移除这条新想法？';
+      byId('globalConfirmDesc').textContent = '移除后不可恢复，卡片分类会按剩余想法数量重新计算。';
+      byId('globalConfirm').classList.add('show');
+      return;
+    }
+  });
+
+  byId('btnSubmitIdea').addEventListener('click', submitIdea);
+  byId('ideaInput').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { submitIdea(); }
+  });
+  byId('btnToggleIdea').addEventListener('click', function () {
+    var composer = byId('ideaComposer');
+    var open = composer.classList.toggle('show');
+    byId('btnToggleIdea').textContent = open ? '收起写想法' : '写想法';
+    if (open) {
+      setTimeout(function () {
+        try { byId('ideaInput').focus({ preventScroll: true }); } catch (error) { byId('ideaInput').focus(); }
+      }, 30);
+    }
+  });
+  byId('btnCollapse').addEventListener('click', returnFromDetail);
+  byId('popupClose').addEventListener('click', returnFromDetail);
+  byId('cardBackdrop').addEventListener('click', returnFromDetail);
+
+  /* ---------- 软删除 / 回收站确认 ---------- */
+  byId('popupEdit').addEventListener('click', function () {
+    inlineEditCard = true;
+    inlineEditIdea = -1;
+    renderCardPopup(currentDetailId);
+  });
+
+  byId('popupDelete').addEventListener('click', function () {
+    pendingGlobalConfirm = 'softDelete';
+    byId('globalConfirmTitle').textContent = '移入回收站？';
+    byId('globalConfirmDesc').textContent = '卡片将从正常列表中消失，可在仓库「回收站」中恢复。';
+    byId('globalConfirm').classList.add('show');
+  });
+
+  byId('globalConfirmCancel').addEventListener('click', function () {
+    byId('globalConfirm').classList.remove('show');
+    pendingGlobalConfirm = '';
+    pendingPurgeId = '';
+    pendingRemoveIdea = -1;
+  });
+
+  byId('globalConfirmOk').addEventListener('click', function () {
+    var action = pendingGlobalConfirm;
+    byId('globalConfirm').classList.remove('show');
+    pendingGlobalConfirm = '';
+
+    if (action === 'softDelete') {
+      var card = findCard(currentDetailId);
+      if (card) { card.deleted = true; }
+      refreshTierViews();
+      returnFromDetail();
+      showToast('卡片已移入回收站');
+      return;
+    }
+
+    if (action === 'removeIdea') {
+      var ideaOwner = findCard(currentDetailId);
+      if (ideaOwner && ideaOwner.ideas[pendingRemoveIdea]) {
+        ideaOwner.ideas.splice(pendingRemoveIdea, 1);
+      }
+      pendingRemoveIdea = -1;
+      inlineEditCard = false;
+      inlineEditIdea = -1;
+      refreshTierViews();
+      renderCardPopup(currentDetailId);
+      showToast('新想法已移除，卡片分类已更新');
+      return;
+    }
+
+    if (action === 'purge') {
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].id === pendingPurgeId) { cards.splice(i, 1); break; }
+      }
+      pendingPurgeId = '';
+      refreshTierViews();
+      showToast('卡片已永久删除');
+    }
+  });
+
+  /* ---------- 设置页 ---------- */
+  byId('btnSettingsBack').addEventListener('click', returnFromSettings);
+
+  function optionLabel(value, kind) {
+    var rangeLabels = {
+      '30': '最近 30 天', '90': '最近 90 天', '365': '最近 365 天', '-1': '全部'
+    };
+    var dedupeLabels = { '3': '3 天', '7': '7 天', '30': '30 天' };
+    var labels = kind === 'dedupe' ? dedupeLabels : rangeLabels;
+    return labels[value] || value;
+  }
+
+  byId('setRange').addEventListener('change', function (event) {
+    showToast('时间范围已设为 ' + optionLabel(event.target.value, 'range'));
+  });
+  byId('setToday').addEventListener('change', function (event) {
+    showToast('包含当天已' + (event.target.checked ? '开启' : '关闭'));
+  });
+  byId('setDedupe').addEventListener('change', function (event) {
+    showToast('去重周期已设为 ' + optionLabel(event.target.value, 'dedupe'));
+  });
+
+  byId('btnUsage').addEventListener('click', function () {
+    showToast('使用说明：写下种子想法，每日回顾 5 张卡片。');
+  });
+
+  function askConfirm(kind) {
+    pendingConfirm = kind;
+    if (kind === 'clear') {
+      byId('confirmTitle').textContent = '清除本地缓存？';
+      byId('confirmDesc').textContent = '原型中的临时数据将被清空，刷新页面也会恢复初始状态。';
+    } else {
+      byId('confirmTitle').textContent = '退出登录？';
+      byId('confirmDesc').textContent = '退出后将返回登录页，卡片数据在本原型中仍会保留。';
+    }
+    byId('settingsConfirm').classList.add('show');
+  }
+
+  byId('btnClearCache').addEventListener('click', function () { askConfirm('clear'); });
+  byId('btnLogout').addEventListener('click', function () { askConfirm('logout'); });
+  byId('confirmCancel').addEventListener('click', function () {
+    byId('settingsConfirm').classList.remove('show');
+    pendingConfirm = '';
+  });
+  byId('confirmOk').addEventListener('click', function () {
+    byId('settingsConfirm').classList.remove('show');
+    if (pendingConfirm === 'clear') { showToast('本地缓存已清除'); }
+    if (pendingConfirm === 'logout') { go('login'); showToast('已退出登录'); }
+    pendingConfirm = '';
+  });
+
+  /* ---------- 初始渲染 ---------- */
+  renderFan();
+  renderRepo();
+  go('login');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CardStyle {
+  cream
+  brown
+  apricot
+}
+
+enum Provider {
+  wechat
+  apple
+  phone
+}
+
+model User {
+  id          String         @id @default(uuid()) @db.Uuid
+  nickname    String?
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  cards       Card[]
+  ideas       Idea[]
+  config      UserConfig?
+  dailyGroups DailyGroup[]
+  identities  UserIdentity[]
+
+  @@map("users")
+}
+
+model UserIdentity {
+  userId      String   @map("user_id") @db.Uuid
+  provider    Provider
+  providerUid String   @map("provider_uid")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerUid])
+  @@index([userId])
+  @@map("user_identities")
+}
+
+model Card {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  content        String
+  cardDate       DateTime  @db.Date @map("card_date")
+  cardStyle      CardStyle @default(cream) @map("card_style")
+  lastReviewDate DateTime? @db.Date @map("last_review_date")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ideas          Idea[]
+
+  @@index([userId, deletedAt, cardDate(sort: Desc)])
+  @@map("cards")
+}
+
+model Idea {
+  id        String   @id @default(uuid()) @db.Uuid
+  cardId    String   @map("card_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  content   String   @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, cardId, createdAt])
+  @@map("ideas")
+}
+
+model UserConfig {
+  userId       String   @id @map("user_id") @db.Uuid
+  rangeDays    Int      @default(90) @map("range_days")
+  includeToday Boolean  @default(false) @map("include_today")
+  dedupeDays   Int      @default(7) @map("dedupe_days")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_configs")
+}
+
+model DailyGroup {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  groupDate DateTime @db.Date @map("group_date")
+  cardIds   Json     @map("card_ids")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupDate])
+  @@map("daily_groups")
+}
