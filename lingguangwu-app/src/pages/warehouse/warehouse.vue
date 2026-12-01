@@ -77,6 +77,7 @@ const tabs = [{ mark: 0 }, { mark: 1 }, { mark: 2 }, { mark: 3 }]
 const counts = ref([0, 0, 0, 0])
 const currentFilter = ref(0)
 const allCards = ref<any[]>([])
+const trashCards = ref<any[]>([])
 const modalVisible = ref(false)
 const modalCard = ref<any>(null)
 
@@ -88,13 +89,15 @@ onPullDownRefresh(async () => {
 
 async function loadData() {
   try {
-    const [stats, cards] = await Promise.all([
+    const [stats, cards, trash] = await Promise.all([
       api.get<any>('/warehouse/stats'),
       api.get<any[]>('/cards'),
+      api.get<any[]>('/cards?group=trash'),
     ])
     const c = stats?.counts || {}
     counts.value = [c.t0 || 0, c.t1 || 0, c.t2 || 0, c.trash || 0]
     allCards.value = Array.isArray(cards) ? cards : []
+    trashCards.value = Array.isArray(trash) ? trash : []
   } catch (e) {
     console.error('仓库加载失败', e)
   }
@@ -102,7 +105,8 @@ async function loadData() {
 
 const groupedCards = computed(() => {
   const isTrash = currentFilter.value === 3
-  const list = allCards.value.filter((card) =>
+  const source = isTrash ? trashCards.value : allCards.value
+  const list = source.filter((card) =>
     isTrash ? !!card.deletedAt : !card.deletedAt && (card.cardTier ?? 0) === currentFilter.value
   )
   list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
@@ -119,7 +123,12 @@ const groupedCards = computed(() => {
 function onFilter(idx: number) { currentFilter.value = idx }
 function onCardTap(card: any) {
   if (currentFilter.value === 3) return
-  modalCard.value = { id: card.id, content: card.content, tier: card.cardTier ?? 0 }
+  modalCard.value = {
+    id: card.id,
+    content: card.content,
+    tier: card.cardTier ?? 0,
+    createdAt: card.createdAt,
+  }
   modalVisible.value = true
 }
 async function onRestore(id: string) {

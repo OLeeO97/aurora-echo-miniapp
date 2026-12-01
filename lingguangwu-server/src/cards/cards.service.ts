@@ -7,13 +7,23 @@ function deriveTier(ideaCount: number): 0 | 1 | 2 {
   return 2;
 }
 
+/** 按北京时间取当天日期，以 UTC 零点形式返回，供 @db.Date 存储 */
+function beijingToday(): Date {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return new Date(Date.UTC(Number(get('year')), Number(get('month')) - 1, Number(get('day'))));
+}
+
 @Injectable()
 export class CardsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(userId: string, content: string) {
     const card = await this.prisma.card.create({
-      data: { userId, content, cardDate: new Date() },
+      data: { userId, content, cardDate: beijingToday() },
     });
     return { ...card, ideaCount: 0, cardTier: 0 };
   }

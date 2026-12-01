@@ -228,8 +228,12 @@ export class DailyService implements OnModuleInit {
   }
 
   private today(): Date {
-    const now = new Date();
-    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date());
+    const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+    return new Date(Date.UTC(Number(get('year')), Number(get('month')) - 1, Number(get('day'))));
   }
 
   private daysAgo(days: number, from: Date): Date {

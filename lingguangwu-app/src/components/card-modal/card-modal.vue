@@ -168,7 +168,9 @@ function onEditCard() {
 }
 async function onSaveCard() {
   if (!editCardText.value.trim()) return
-  await api.patch(`/cards/${props.card.id}`, { content: editCardText.value.trim() })
+  const newContent = editCardText.value.trim()
+  await api.patch(`/cards/${props.card.id}`, { content: newContent })
+  props.card.content = newContent
   editingCard.value = false
   emit('updated')
   uni.showToast({ title: '卡片已更新', icon: 'success' })
