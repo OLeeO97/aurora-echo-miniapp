@@ -18,7 +18,7 @@
       <view v-else-if="todayStore.insufficient" class="state-view">
         <view class="empty-icon">✦</view>
         <text class="state-text">{{ todayStore.tip || '需要 5 条卡片才能开始随机推送' }}</text>
-        <text class="state-hint">先去写 5 张卡片吧</text>
+        <text class="state-hint">{{ todayStore.reason === 'notGenerated' ? '明天 08:00 会自动送来一组' : '先去写 5 张卡片吧' }}</text>
       </view>
 
       <view v-else class="cards-area">
@@ -27,29 +27,18 @@
             v-for="(card, idx) in todayStore.cards"
             :key="card.id"
             class="card-slot"
-            :class="{ exiting, entering }"
             :style="slotStyle(idx)"
             @tap="onCardTap(idx)"
           >
             <fan-card
               :content="card.content"
-              :tier="card.tier"
               :flipped="flippedSet.includes(card.id)"
               :index="idx"
               :total="todayStore.cards.length"
-              :exiting="exiting"
-              :idea-count="card.ideaCount"
-              :ideas="card.ideas"
             />
           </view>
         </view>
 
-        <view class="shuffle-wrap">
-          <view class="shuffle-btn" @tap="onShuffle">
-            <text class="shuffle-icon">↻</text>
-            <text>再来一组</text>
-          </view>
-        </view>
       </view>
     </view>
 
@@ -66,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import { useTodayStore, useUserStore } from '../../stores'
 import FanCard from '../../components/fan-card/fan-card.vue'
@@ -81,33 +70,24 @@ const capsuleGap = menuBtn?.left ? Math.round((sysInfo.windowWidth - menuBtn.lef
 const todayStore = useTodayStore()
 const userStore = useUserStore()
 const flippedSet = ref<string[]>([])
-const exiting = ref(false)
-const entering = ref(false)
-const swapping = ref(false)
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const modalVisible = ref(false)
 const modalCard = ref<any>(null)
 
 /** 翻面状态按日期缓存：当日点开后不再合上 */
 const FLIP_KEY_PREFIX = 'lingguangwu_flipped_'
-const SEEN_KEY_PREFIX = 'lingguangwu_seen_'
 function todayKey() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
 }
 function flipKey() { return `${FLIP_KEY_PREFIX}${userStore.userId}_${todayKey()}` }
-function seenKey() { return `${SEEN_KEY_PREFIX}${userStore.userId}_${todayKey()}` }
-const seenSet = ref<string[]>([])
 
 onMounted(() => {
   const saved = uni.getStorageSync(flipKey())
   flippedSet.value = Array.isArray(saved) ? saved : []
-  const seen = uni.getStorageSync(seenKey())
-  seenSet.value = Array.isArray(seen) ? seen : []
   todayStore.fetchToday()
 })
 onShow(() => {
-  if (!todayStore.loading && !exiting.value) todayStore.fetchToday()
+  if (!todayStore.loading) todayStore.fetchToday()
 })
 onPullDownRefresh(async () => {
   await todayStore.fetchToday()
@@ -145,47 +125,11 @@ function onCardTap(idx: number) {
     // 未翻面 → 翻面（单向，当日保持）
     flippedSet.value.push(id)
     uni.setStorageSync(flipKey(), flippedSet.value)
-    if (!seenSet.value.includes(id)) {
-      seenSet.value.push(id)
-      uni.setStorageSync(seenKey(), seenSet.value)
-    }
   }
 }
 
 function onModalUpdated() {
   todayStore.fetchToday()
-}
-
-async function onShuffle() {
-  if (swapping.value) return
-  const available = todayStore.candidatePool.filter((c: any) => !seenSet.value.includes(c.id))
-  if (available.length < 5) {
-    uni.showToast({ title: '候选卡片不足', icon: 'none' })
-    return
-  }
-  swapping.value = true
-
-  // 旧卡向左飞出
-  exiting.value = true
-  await sleep(400)
-
-  // 换数据时排除当日已翻开的卡片
-  todayStore.shuffleLocal(seenSet.value)
-  flippedSet.value = []
-  uni.setStorageSync(flipKey(), flippedSet.value)
-
-  // 新卡先以右侧外的初始态渲染
-  entering.value = true
-  exiting.value = false
-  await nextTick()
-  await sleep(50)
-
-  // 移除初始态，触发从右飞入并直接落定（无回弹）
-  entering.value = false
-  await sleep(500)
-
-  swapping.value = false
-  uni.showToast({ title: '已换一组卡片', icon: 'none' })
 }
 
 function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
@@ -222,24 +166,4 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
   height: 368rpx;
   transition: transform 0.5s cubic-bezier(0.22,1,0.36,1), opacity 0.4s ease;
 }
-/* 旧卡左飞出：加速离开 */
-.card-slot.exiting {
-  transform: translateX(-200%) rotate(-24deg) !important;
-  opacity: 0;
-  transition: transform 0.4s cubic-bezier(0.55,0,1,0.45), opacity 0.35s ease !important;
-}
-/* 新卡从右飞入的起始位置：无过渡，瞬间就位 */
-.card-slot.entering {
-  transform: translateX(200%) rotate(24deg) !important;
-  opacity: 0;
-  transition: none !important;
-}
-.shuffle-wrap { margin-top: 24rpx; padding: 16rpx 32rpx; }
-.shuffle-btn {
-  display: flex; align-items: center; gap: 16rpx;
-  padding: 16rpx 48rpx; background: rgba(255,255,255,0.6);
-  border: 2rpx solid #C8895A; border-radius: 999rpx;
-  color: #B5744A; font-size: 28rpx; box-shadow: 0 6rpx 16rpx rgba(200,137,90,0.12);
-}
-.shuffle-icon { font-size: 34rpx; }
 </style>

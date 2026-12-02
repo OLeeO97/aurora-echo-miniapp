@@ -7,12 +7,6 @@ const DAILY_COUNT = 5;
 const CANDIDATE_THRESHOLD = 5;
 const INSUFFICIENT_TIP = '需要 5 条卡片才能开始随机推送';
 
-function deriveTier(ideaCount: number): 0 | 1 | 2 {
-  if (ideaCount === 0) return 0;
-  if (ideaCount <= 4) return 1;
-  return 2;
-}
-
 function shuffle<T>(items: T[]): T[] {
   const result = items.slice();
   for (let i = result.length - 1; i > 0; i -= 1) {
@@ -31,87 +25,68 @@ export class DailyService implements OnModuleInit {
   onModuleInit(): void {
     cron.schedule(
       '0 0 8 * * *',
-      () => void this.generateForAllUsers(),
+      () => void this.generateForAllUsers('定时任务'),
       { timezone: 'Asia/Shanghai' },
     );
     this.logger.log('已注册定时任务：每天 08:00 (Asia/Shanghai) 生成当日组');
+    void this.catchUpToday();
   }
 
-  async generateForAllUsers(): Promise<void> {
+  /** 服务在 08:00 之后重启时补生成当天组；ensureGroup 幂等，不会重复 */
+  private async catchUpToday(): Promise<void> {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Shanghai',
+        hour: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(new Date());
+      const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
+      if (hour < 8) return;
+      await this.generateForAllUsers('启动补偿');
+    } catch (error) {
+      this.logger.error('启动补偿生成当日组失败', error as Error);
+    }
+  }
+
+  async generateForAllUsers(reason = '定时任务'): Promise<void> {
     const configs = await this.prisma.userConfig.findMany({
       select: { userId: true },
     });
-    this.logger.log(`定时任务触发：为 ${configs.length} 个用户生成当日组`);
+    this.logger.log(`${reason}触发：为 ${configs.length} 个用户生成当日组`);
     for (const item of configs) {
       await this.ensureGroup(item.userId);
     }
   }
 
   async getToday(userId: string): Promise<unknown> {
-    const ids = await this.ensureGroup(userId);
-    if (!ids) {
-      return { insufficient: true, tip: INSUFFICIENT_TIP };
+    const today = this.today();
+    // 08:00 前当天组尚未生成，回退展示昨天的组
+    const group =
+      (await this.prisma.dailyGroup.findUnique({
+        where: { userId_groupDate: { userId, groupDate: today } },
+      })) ??
+      (await this.prisma.dailyGroup.findUnique({
+        where: {
+          userId_groupDate: { userId, groupDate: this.addDays(today, -1) },
+        },
+      }));
+    if (!group) {
+      return { insufficient: true, reason: 'notGenerated', tip: '今日卡片将在 08:00 生成' };
     }
 
-    let cards = await this.prisma.card.findMany({
-      where: { id: { in: ids }, userId, deletedAt: null },
-      include: {
-        _count: { select: { ideas: true } },
-        ideas: { select: { content: true }, orderBy: { createdAt: 'asc' } },
-      },
+    const cards = await this.prisma.card.findMany({
+      where: { id: { in: group.cardIds as string[] }, userId, deletedAt: null },
     });
-    if (cards.length < DAILY_COUNT) {
-      // 组内有卡片被删除：丢弃旧组，重新生成完整的一组
-      await this.prisma.dailyGroup.deleteMany({
-        where: { userId, groupDate: this.today() },
-      });
-      const freshIds = await this.ensureGroup(userId);
-      if (!freshIds) {
-        return { insufficient: true, tip: INSUFFICIENT_TIP };
-      }
-      cards = await this.prisma.card.findMany({
-        where: { id: { in: freshIds }, userId, deletedAt: null },
-        include: {
-          _count: { select: { ideas: true } },
-          ideas: { select: { content: true }, orderBy: { createdAt: 'asc' } },
-        },
-      });
-      if (cards.length < DAILY_COUNT) {
-        return { insufficient: true, tip: INSUFFICIENT_TIP };
-      }
+    if (cards.length === 0) {
+      return { insufficient: true, reason: 'insufficient', tip: INSUFFICIENT_TIP };
     }
     const view = cards.map((card) => ({
       id: card.id,
       content: card.content,
       createdAt: card.createdAt.toISOString(),
-      cardTier: deriveTier(card._count.ideas),
-      ideaCount: card._count.ideas,
-      ideas: card.ideas.map((idea) => idea.content),
     }));
 
-    const candidates = await this.candidates(userId);
-    return {
-      cards: view,
-      candidatePool: candidates.map((card) => ({
-        id: card.id,
-        date: card.cardDate.toISOString().slice(0, 10),
-        createdAt: card.createdAt.toISOString(),
-        excerpt: card.content,
-        ideaCount: card.ideaCount,
-        ideas: card.ideas,
-        cardStyle: card.cardStyle,
-        lastReviewDate: card.lastReviewDate?.toISOString().slice(0, 10) ?? null,
-        cardTier: deriveTier(card.ideaCount),
-      })),
-      tip: '',
-    };
-  }
-
-  async refresh(userId: string): Promise<unknown> {
-    await this.prisma.dailyGroup.deleteMany({
-      where: { userId, groupDate: this.today() },
-    });
-    return this.getToday(userId);
+    return { cards: view, reason: 'ok', tip: '' };
   }
 
   private async ensureGroup(userId: string): Promise<string[] | null> {
@@ -142,33 +117,19 @@ export class DailyService implements OnModuleInit {
     createdAt: Date;
     cardStyle: string;
     lastReviewDate: Date | null;
-    ideaCount: number;
-    ideas: string[];
   }>> {
     const config = await this.prisma.userConfig.findUnique({
       where: { userId },
     });
     const rangeDays = config?.rangeDays ?? 90;
-    const includeToday = config?.includeToday ?? false;
-    const dedupeDays = config?.dedupeDays ?? 7;
 
     const today = this.today();
     const where: Prisma.CardWhereInput = {
       userId,
       deletedAt: null,
-      OR: [
-        { lastReviewDate: null },
-        { lastReviewDate: { lte: this.daysAgo(dedupeDays, today) } },
-      ],
     };
     if (rangeDays !== -1) {
-      const cardDate: Prisma.DateTimeFilter = {
-        gte: this.daysAgo(rangeDays, today),
-      };
-      if (!includeToday) cardDate.lt = this.addDays(today, 1);
-      where.cardDate = cardDate;
-    } else if (!includeToday) {
-      where.cardDate = { lt: this.addDays(today, 1) };
+      where.cardDate = { gte: this.daysAgo(rangeDays, today) };
     }
 
     const rows = await this.prisma.card.findMany({
@@ -180,8 +141,6 @@ export class DailyService implements OnModuleInit {
         createdAt: true,
         cardStyle: true,
         lastReviewDate: true,
-        _count: { select: { ideas: true } },
-        ideas: { select: { content: true }, orderBy: { createdAt: 'asc' } },
       },
       orderBy: { cardDate: 'desc' },
     });
@@ -192,8 +151,6 @@ export class DailyService implements OnModuleInit {
       createdAt: row.createdAt,
       cardStyle: row.cardStyle,
       lastReviewDate: row.lastReviewDate,
-      ideaCount: row._count.ideas,
-      ideas: row.ideas.map((idea) => idea.content),
     }));
   }
 

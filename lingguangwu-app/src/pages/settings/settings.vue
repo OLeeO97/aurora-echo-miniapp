@@ -28,16 +28,6 @@
         </picker>
 
         <view class="setting-row">
-          <text class="row-label">是否包含当天</text>
-          <switch :checked="includeToday" color="#B87A3F" @change="onTodayChange" />
-        </view>
-
-        <picker class="setting-row" mode="selector" :range="dedupeOptions" :value="dedupeIndex" @change="onDedupeChange">
-          <text class="row-label">去重周期</text>
-          <text class="settings-select">{{ dedupeOptions[dedupeIndex] }}</text>
-        </picker>
-
-        <view class="setting-row">
           <text class="row-label">每日张数</text>
           <text class="readonly-value">5 张（固定）</text>
         </view>
@@ -70,20 +60,14 @@ const statusBarHeight = Math.round((sysInfo.statusBarHeight ?? 20) * 750 / sysIn
 
 const rangeOptions = ['最近 30 天', '最近 90 天', '最近 365 天', '全部']
 const rangeValues = [30, 90, 365, -1]
-const dedupeOptions = ['3 天', '7 天', '30 天']
-const dedupeValues = [3, 7, 30]
 
 const userStore = useUserStore()
 const rangeIndex = ref(1)
-const dedupeIndex = ref(1)
-const includeToday = ref(true)
 
 async function loadConfig() {
   try {
     const c = await api.get<any>('/config')
     rangeIndex.value = Math.max(0, rangeValues.indexOf(c.rangeDays))
-    dedupeIndex.value = Math.max(0, dedupeValues.indexOf(c.dedupeDays))
-    includeToday.value = !!c.includeToday
   } catch {}
 }
 loadConfig()
@@ -91,17 +75,13 @@ loadConfig()
 async function saveConfig() {
   await api.put('/config', {
     rangeDays: rangeValues[rangeIndex.value],
-    dedupeDays: dedupeValues[dedupeIndex.value],
-    includeToday: includeToday.value,
   })
 }
 function onRangeChange(e: any) { rangeIndex.value = e.detail.value; saveConfig() }
-function onDedupeChange(e: any) { dedupeIndex.value = e.detail.value; saveConfig() }
-function onTodayChange(e: any) { includeToday.value = e.detail.value; saveConfig() }
 
 function goBack() { uni.navigateBack() }
 function showUsage() {
-  uni.showModal({ title: '使用说明', content: '写下种子想法，每天与过往的卡片重逢。点卡片翻面看内容，再点可追加新想法。', showCancel: false })
+  uni.showModal({ title: '使用说明', content: '写下种子想法，每天与过往的卡片重逢。点卡片翻面看内容，再次点击可收起。', showCancel: false })
 }
 function onClearCache() {
   uni.showModal({

@@ -13,9 +13,6 @@ export const DAILY_COUNT = 5
 /** 候选硬门槛 */
 export const CANDIDATE_THRESHOLD = 5
 
-/** 新想法最大字数 */
-export const IDEA_MAX_LEN = 200
-
 /** 候选不足提示文案 */
 export const INSUFFICIENT_TIP = '需要 5 条卡片才能开始随机推送'
 
@@ -25,17 +22,3 @@ export const CONFIG_DEFAULTS = {
   includeToday: true,
   dedupeDays: 7,
 }
-
-/** 分类派生：按 idea 条数返回 tier */
-export function deriveTier(ideaCount: number): 0 | 1 | 2 {
-  if (ideaCount === 0) return 0
-  if (ideaCount < 5) return 1
-  return 2
-}
-
-/** 三档配色（供前端视觉映射） */
-export const TIER_STYLES = {
-  0: { name: '新生卡', bg: 'rgba(250, 248, 245, 0.7)', shape: '△' },
-  1: { name: '生长卡', bg: 'rgba(255, 220, 190, 0.7)', shape: '◇' },
-  2: { name: '成熟卡', bg: 'rgba(45, 40, 38, 0.85)', shape: '❄' },
-} as const

@@ -6,7 +6,6 @@ import { PrismaService } from './prisma.service';
 import { JwtGuard } from './common/jwt.guard';
 import { AuthModule } from './auth/auth.module';
 import { CardsModule } from './cards/cards.module';
-import { IdeasModule } from './ideas/ideas.module';
 import { WarehouseModule } from './warehouse/warehouse.module';
 import { ConfigModule as AppConfigModule } from './config/config.module';
 import { DailyModule } from './daily/daily.module';
@@ -16,7 +15,6 @@ import { DailyModule } from './daily/daily.module';
     ConfigModule.forRoot({ isGlobal: true }),
     AuthModule,
     CardsModule,
-    IdeasModule,
     WarehouseModule,
     AppConfigModule,
     DailyModule,

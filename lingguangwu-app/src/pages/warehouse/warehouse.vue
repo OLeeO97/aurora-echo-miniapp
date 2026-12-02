@@ -10,7 +10,8 @@
       <view class="gear-btn" @tap="goSettings"></view>
     </view>
 
-    <scroll-view class="content" scroll-y>
+    <!-- 固定筛选栏：标签 + 搜索，不随卡片列表滚动 -->
+    <view class="repo-fixed">
       <view class="repo-tabs">
         <view
           v-for="(tab, idx) in tabs"
@@ -19,12 +20,27 @@
           :class="{ active: currentFilter === idx }"
           @tap="onFilter(idx)"
         >
-          <tier-mark :mark="tab.mark" size="md" />
+          <text class="tab-label">{{ tab.label }}</text>
           <text class="tab-count">{{ counts[idx] }}</text>
         </view>
       </view>
 
-      <view v-if="groupedCards.length === 0" class="idea-empty">这一类暂时没有卡片。</view>
+      <view class="search-bar">
+        <input
+          class="search-input"
+          v-model="keyword"
+          placeholder="搜索卡片关键词"
+          placeholder-style="color:#B0A69B"
+          confirm-type="search"
+        />
+        <text v-if="keyword" class="search-clear" @tap="keyword = ''">×</text>
+      </view>
+    </view>
+
+    <scroll-view class="content" scroll-y>
+      <view v-if="groupedCards.length === 0" class="idea-empty">
+        {{ keyword.trim() ? '没有找到匹配的卡片。' : '这一类暂时没有卡片。' }}
+      </view>
 
       <view v-for="group in groupedCards" :key="group.date" class="group-block">
         <view class="group-head">
@@ -36,12 +52,11 @@
             v-for="(card, idx) in group.cards"
             :key="card.id"
             class="repo-card"
-            :class="[`tier-${card.cardTier}`, { trash: currentFilter === 3, tilt: idx % 3 === 1, 'tilt-r': idx % 3 === 2 }]"
+            :class="{ trash: currentFilter === 1, tilt: idx % 3 === 1, 'tilt-r': idx % 3 === 2 }"
             @tap="onCardTap(card)"
           >
             <text class="repo-text">{{ card.content }}</text>
-            <view class="repo-mark"><tier-mark :mark="card.cardTier" size="sm" /></view>
-            <view v-if="currentFilter === 3" class="repo-actions">
+            <view v-if="currentFilter === 1" class="repo-actions">
               <text class="mini-btn" @tap.stop="onRestore(card.id)">恢复</text>
               <text class="mini-btn danger" @tap.stop="onPurge(card.id)">永久删除</text>
             </view>
@@ -65,7 +80,6 @@ import { ref, computed } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import { api } from '../../api'
 import CardModal from '../../components/card-modal/card-modal.vue'
-import TierMark from '../../components/tier-mark/tier-mark.vue'
 import HelpTip from '../../components/help-tip/help-tip.vue'
 
 const sysInfo = uni.getSystemInfoSync()
@@ -73,9 +87,10 @@ const statusBarHeight = Math.round((sysInfo.statusBarHeight ?? 20) * 750 / sysIn
 const menuBtn = typeof uni.getMenuButtonBoundingClientRect === 'function' ? uni.getMenuButtonBoundingClientRect() : null
 const capsuleGap = menuBtn?.left ? Math.round((sysInfo.windowWidth - menuBtn.left) * 750 / sysInfo.windowWidth) + 16 : 210
 
-const tabs = [{ mark: 0 }, { mark: 1 }, { mark: 2 }, { mark: 3 }]
-const counts = ref([0, 0, 0, 0])
+const tabs = [{ label: '全部卡片' }, { label: '回收站' }]
+const counts = ref([0, 0])
 const currentFilter = ref(0)
+const keyword = ref('')
 const allCards = ref<any[]>([])
 const trashCards = ref<any[]>([])
 const modalVisible = ref(false)
@@ -95,7 +110,7 @@ async function loadData() {
       api.get<any[]>('/cards?group=trash'),
     ])
     const c = stats?.counts || {}
-    counts.value = [c.t0 || 0, c.t1 || 0, c.t2 || 0, c.trash || 0]
+    counts.value = [c.total || 0, c.trash || 0]
     allCards.value = Array.isArray(cards) ? cards : []
     trashCards.value = Array.isArray(trash) ? trash : []
   } catch (e) {
@@ -104,11 +119,14 @@ async function loadData() {
 }
 
 const groupedCards = computed(() => {
-  const isTrash = currentFilter.value === 3
+  const isTrash = currentFilter.value === 1
   const source = isTrash ? trashCards.value : allCards.value
-  const list = source.filter((card) =>
-    isTrash ? !!card.deletedAt : !card.deletedAt && (card.cardTier ?? 0) === currentFilter.value
-  )
+  const kw = keyword.value.trim().toLowerCase()
+  const list = source.filter((card) => {
+    if (isTrash ? !card.deletedAt : !!card.deletedAt) return false
+    if (!kw) return true
+    return (card.content || '').toLowerCase().includes(kw)
+  })
   list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
   const groups: { date: string; cards: any[] }[] = []
   for (const card of list) {
@@ -122,11 +140,10 @@ const groupedCards = computed(() => {
 
 function onFilter(idx: number) { currentFilter.value = idx }
 function onCardTap(card: any) {
-  if (currentFilter.value === 3) return
+  if (currentFilter.value === 1) return
   modalCard.value = {
     id: card.id,
     content: card.content,
-    tier: card.cardTier ?? 0,
     createdAt: card.createdAt,
   }
   modalVisible.value = true
@@ -153,7 +170,10 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
 
 <style scoped>
 .status-bar { flex: none; background: #FAF7F0; }
-.page { min-height: 100vh; background: #FAF7F0; padding-bottom: 116rpx; box-sizing: border-box; }
+.page {
+  height: 100vh; display: flex; flex-direction: column;
+  background: #FAF7F0; padding-bottom: 116rpx; box-sizing: border-box;
+}
 .appbar {
   height: 96rpx; flex: none; display: flex; align-items: center; justify-content: space-between;
   padding: 0 32rpx; border-bottom: 1rpx solid #EFE9DE; background: #FAF7F0;
@@ -166,9 +186,17 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
   background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM4QjgxNzYiIHN0cm9rZS13aWR0aD0iMS41Ij48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzIi8+PHBhdGggZD0iTTEyIDN2Mk0xMiAxOXYyTTIxIDEyaC0yTTUgMTJIM00xOC40IDUuNmwtMS40IDEuNE03IDE3bC0xLjQgMS40TTE4LjQgMTguNCAxNyAxN003IDcgNS42IDUuNiIvPjwvc3ZnPg==");
   background-size: contain; background-repeat: no-repeat; background-position: center;
 }
-.content { padding: 32rpx 32rpx 48rpx; box-sizing: border-box; width: 100%; }
+.repo-fixed {
+  flex: none; display: flex; flex-direction: column;
+  width: 100%; box-sizing: border-box;
+  padding: 32rpx 32rpx 0; background: #FAF7F0;
+}
+.content {
+  flex: 1; min-height: 0;
+  padding: 0 32rpx 48rpx; box-sizing: border-box; width: 100%;
+}
 
-/* 四栏：原型 350-363 行 */
+/* 两栏：全部 / 回收站 */
 .repo-tabs {
   display: flex; margin: 8rpx 0 24rpx;
   border: 2rpx solid #EFE9DE; border-radius: 16rpx;
@@ -180,10 +208,28 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
   display: flex; flex-direction: column; align-items: center; box-sizing: border-box;
 }
 .repo-tab:last-child { border-right: 0; }
-.tab-icon { width: 32rpx; height: 32rpx; margin-bottom: 8rpx; }
+.tab-label { font-size: 24rpx; color: #6E6154; margin-bottom: 8rpx; }
 .tab-count { font-size: 24rpx; font-weight: 600; color: #332922; }
 .repo-tab.active { background: #F6E2CB; }
-.repo-tab.active .tab-count { color: #B87A3F; }
+.repo-tab.active .tab-label, .repo-tab.active .tab-count { color: #B87A3F; }
+
+/* 搜索：复用 .seed-input 的边框/圆角/占位色（原型 283-289 行，1px=2rpx） */
+.search-bar {
+  display: flex; align-items: center;
+  width: 100%; box-sizing: border-box;
+  padding: 0 24rpx;
+  border: 1rpx solid #E7DFD1; border-radius: 24rpx;
+  background: #FFFFFF;
+}
+.search-input {
+  flex: 1; min-width: 0;
+  font-size: 28rpx; color: #332922;
+  height: 80rpx;
+}
+.search-clear {
+  flex: none; font-size: 32rpx; line-height: 1; color: #B0A69B;
+  padding: 0 4rpx 0 16rpx;
+}
 
 /* 分组：原型 364-369 行 */
 .group-head {
@@ -211,19 +257,13 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
   font-size: 24rpx; line-height: 1.6; overflow: hidden; min-width: 0; word-break: break-word; overflow-wrap: break-word;
 }
 .repo-card:nth-child(3n) { margin-right: 0; }
+.repo-card { background: rgba(255,253,248,0.72); color: #4A3F35; }
 .repo-card.tilt { transform: rotate(-1deg); }
 .repo-card.tilt-r { transform: rotate(1deg); }
-.repo-card.tier-0 { background: rgba(255,253,248,0.72); color: #4A3F35; }
-.repo-card.tier-1 { background: rgba(230,172,120,0.70); color: #4A3524; }
-.repo-card.tier-2 {
-  background: linear-gradient(145deg, rgba(64,52,42,0.94), rgba(38,30,24,0.95));
-  border-color: rgba(255,255,255,0.16); color: #EFE2CE;
-}
 .repo-card.trash { padding-bottom: 72rpx; }
 .repo-text {
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
-.repo-mark { position: absolute; top: 16rpx; right: 16rpx; width: 24rpx; height: 24rpx; opacity: 0.82; }
 .repo-actions { position: absolute; left: 16rpx; right: 16rpx; bottom: 16rpx; display: flex; gap: 16rpx; }
 .mini-btn {
   flex: 1; min-width: 0; font-size: 24rpx; line-height: 1.2; text-align: center;

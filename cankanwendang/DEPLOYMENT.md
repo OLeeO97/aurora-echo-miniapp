@@ -1,5 +1,10 @@
 # 灵光晤 后端运维文档
 
+> ## ⚠️ V5 变更说明（2026-12-02）
+> - `ideas` 表已删除（迁移 `20261202000000_remove_ideas`）；接口 `/cards/:id/ideas`、`/ideas/:id` 已移除。
+> - `/warehouse/stats` 返回体改为 `{counts:{total,trash}}`；验收时不再看 `ideaCount` 字段。
+> - 后端源码部署流程不变：本地 `scp -r src/*` → 服务器 `./node_modules/.bin/tsc -p tsconfig.json` → kill 旧 PID → `nohup node dist/main.js > app.log 2>&1 &` → `/health` 验证。
+
 > 最后核对：2026-11-30。所有命令在本地终端执行，通过 `ssh ubuntu@43.143.64.161` 连接服务器。
 
 ## 1. 线上架构

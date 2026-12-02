@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Req } from '@nestjs/common';
+import { Controller, Get, Req } from '@nestjs/common';
 import { DailyService } from './daily.service';
 
 interface AuthedRequest {
@@ -12,10 +12,5 @@ export class DailyController {
   @Get()
   today(@Req() req: AuthedRequest) {
     return this.daily.getToday(req.userId);
-  }
-
-  @Post('refresh')
-  refresh(@Req() req: AuthedRequest) {
-    return this.daily.refresh(req.userId);
   }
 }

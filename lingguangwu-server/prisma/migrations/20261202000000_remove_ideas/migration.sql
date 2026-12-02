@@ -1,0 +1,2 @@
+-- DropIdeas
+DROP TABLE "ideas";

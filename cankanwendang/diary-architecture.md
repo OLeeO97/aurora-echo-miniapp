@@ -1,5 +1,12 @@
 # 灵光晤 — 系统架构设计文档 V4（平台无关后端 · 前端可替换）
 
+> ## ⚠️ V5 变更说明（2026-12-02）
+> **本文正文为 V4 历史架构记录，以下设计与现状不符，请勿按正文实现：**
+> - **Idea model / ideas 表 / 4 个 idea API 全部删除**；`prisma/schema.prisma` 已无 Idea，`src/ideas/` 模块已删除。
+> - **tier 分类整体删除**：5 份 `deriveTier` 实现全部移除；后端 `/warehouse/stats` 改返回 `{counts:{total,trash}}`（原 `{t0,t1,t2,trash}`）；`/cards` 与 `/today` 返回体不再有 `cardTier/ideaCount/ideas`。
+> - 仓库 tab 改为两栏（全部/回收站），tier-mark 组件与三档配色已删。
+> 代码现状以 `lingguangwu-app/src` / `lingguangwu-server/src` 为准。
+
 > **V4 正式切换声明（2026-11-27）**：本文档已从 V3.x 的微信云开发方案**正式切换**为「平台无关后端 + 可替换前端」架构。技术框架以 `dev-roadmap.html`（技术框架 V2）为准：前端 uni-app（Vue 3 + TypeScript）一套代码编译微信小程序与 iOS/Android APP；后端 NestJS + REST/OpenAPI + JWT + PostgreSQL/Prisma + node-cron + Docker Compose。**后端一次成型，跨端时后端零改动，只换前端编译目标与 `platform/` 适配。** 本文的**产品规则、卡片分类派生、交互约定、视觉口径、页面与组件清单**沿用 V3.5 定稿内容，全部保留；仅把云端实现、鉴权、数据模型、任务与部署迁移到新栈。V3.x 中「微信云开发 / 云函数 / 云数据库 / `_openid` 隔离 / `wx.cloud` 调用」全部作废，**请勿按旧云函数章节开工**。
 
 - **项目名称**：`lingguangwu`（前端仓库 `lingguangwu-app`，后端仓库 `lingguangwu-server`）
