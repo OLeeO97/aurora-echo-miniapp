@@ -71,6 +71,10 @@ export class DailyService implements OnModuleInit {
         },
       }));
     if (!group) {
+      const candidates = await this.candidates(userId);
+      if (candidates.length < CANDIDATE_THRESHOLD) {
+        return { insufficient: true, reason: 'insufficient', tip: INSUFFICIENT_TIP };
+      }
       return { insufficient: true, reason: 'notGenerated', tip: '今日卡片将在 08:00 生成' };
     }
 
