@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Put, Req } from '@nestjs/common';
 import { ConfigService } from './config.service';
+import { UpdateConfigDto } from './dto/config.dto';
 
 interface AuthedRequest {
   userId: string;
@@ -15,14 +16,7 @@ export class ConfigController {
   }
 
   @Put()
-  put(
-    @Req() req: AuthedRequest,
-    @Body() body: {
-      rangeDays: number;
-      includeToday: boolean;
-      dedupeDays: number;
-    },
-  ) {
+  put(@Req() req: AuthedRequest, @Body() body: UpdateConfigDto) {
     return this.config.put(req.userId, body);
   }
 }

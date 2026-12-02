@@ -24,28 +24,15 @@ export class ConfigService {
       : { ...DEFAULTS };
   }
 
-  async put(
-    userId: string,
-    input: {
-      rangeDays: number;
-      includeToday: boolean;
-      dedupeDays: number;
-    },
-  ) {
+  async put(userId: string, input: { rangeDays: number }) {
     if (![30, 90, 365, -1].includes(input.rangeDays)) {
       throw new BadRequestException('rangeDays 只能是 30/90/365/-1');
-    }
-    if (typeof input.includeToday !== 'boolean') {
-      throw new BadRequestException('includeToday 必须是布尔值');
-    }
-    if (![3, 7, 30].includes(input.dedupeDays)) {
-      throw new BadRequestException('dedupeDays 只能是 3/7/30');
     }
 
     await this.prisma.userConfig.upsert({
       where: { userId },
-      create: { userId, ...input },
-      update: input,
+      create: { userId, rangeDays: input.rangeDays },
+      update: { rangeDays: input.rangeDays },
     });
     return input;
   }

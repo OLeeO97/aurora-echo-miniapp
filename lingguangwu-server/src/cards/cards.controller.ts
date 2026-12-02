@@ -10,6 +10,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { CardsService } from './cards.service';
+import { CreateCardDto, UpdateCardDto } from './dto/cards.dto';
 
 interface AuthedRequest {
   userId: string;
@@ -20,10 +21,7 @@ export class CardsController {
   constructor(private readonly cards: CardsService) {}
 
   @Post()
-  create(@Req() req: AuthedRequest, @Body() body: { content: string }) {
-    if (!body.content || !body.content.trim()) {
-      return { error: '内容不能为空' };
-    }
+  create(@Req() req: AuthedRequest, @Body() body: CreateCardDto) {
     return this.cards.create(req.userId, body.content.trim());
   }
 
@@ -36,11 +34,8 @@ export class CardsController {
   update(
     @Req() req: AuthedRequest,
     @Param('id') id: string,
-    @Body() body: { content: string },
+    @Body() body: UpdateCardDto,
   ) {
-    if (!body.content || !body.content.trim()) {
-      return { error: '内容不能为空' };
-    }
     return this.cards.update(req.userId, id, body.content.trim());
   }
 

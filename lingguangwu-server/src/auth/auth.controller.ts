@@ -1,10 +1,7 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { Public } from '../common/public.decorator';
 import { AuthService } from './auth.service';
-
-class WechatLoginDto {
-  code!: string;
-}
+import { WechatLoginDto } from './dto/auth.dto';
 
 @Controller('auth')
 export class AuthController {

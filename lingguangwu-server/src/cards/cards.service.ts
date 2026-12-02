@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 
 /** 按北京时间取当天日期，以 UTC 零点形式返回，供 @db.Date 存储 */
@@ -45,7 +45,7 @@ export class CardsService {
     const card = await this.prisma.card.findFirst({
       where: { id, userId, deletedAt: null },
     });
-    if (!card) throw new Error('卡片不存在');
+    if (!card) throw new NotFoundException('卡片不存在');
     return this.prisma.card.update({
       where: { id },
       data: { content: content.trim() },
@@ -54,7 +54,7 @@ export class CardsService {
 
   async softDelete(userId: string, id: string) {
     const card = await this.prisma.card.findFirst({ where: { id, userId } });
-    if (!card) throw new Error('卡片不存在');
+    if (!card) throw new NotFoundException('卡片不存在');
     return this.prisma.card.update({
       where: { id },
       data: { deletedAt: new Date() },
@@ -65,7 +65,7 @@ export class CardsService {
     const card = await this.prisma.card.findFirst({
       where: { id, userId, deletedAt: { not: null } },
     });
-    if (!card) throw new Error('回收站中没有这张卡片');
+    if (!card) throw new NotFoundException('回收站中没有这张卡片');
     return this.prisma.card.update({
       where: { id },
       data: { deletedAt: null },
@@ -76,7 +76,7 @@ export class CardsService {
     const card = await this.prisma.card.findFirst({
       where: { id, userId, deletedAt: { not: null } },
     });
-    if (!card) throw new Error('回收站中没有这张卡片');
+    if (!card) throw new NotFoundException('回收站中没有这张卡片');
     await this.prisma.card.delete({ where: { id } });
     return { ok: true };
   }
