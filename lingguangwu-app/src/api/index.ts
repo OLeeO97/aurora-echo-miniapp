@@ -27,7 +27,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
   return new Promise((resolve, reject) => {
     uni.request({
       url: `${API_BASE}${url}`,
-      method,
+      method: method as 'GET' | 'POST' | 'PUT' | 'DELETE',
       data,
       header,
       success: (res) => {

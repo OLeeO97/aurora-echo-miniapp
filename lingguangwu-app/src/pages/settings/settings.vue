@@ -68,7 +68,7 @@ async function loadConfig() {
   try {
     const c = await api.get<any>('/config')
     rangeIndex.value = Math.max(0, rangeValues.indexOf(c.rangeDays))
-  } catch {}
+  } catch { /* 读取配置失败时保持默认区间 */ }
 }
 loadConfig()
 

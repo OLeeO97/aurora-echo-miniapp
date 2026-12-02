@@ -2,7 +2,7 @@
 export function wechatLoginCode(): Promise<string> {
   return new Promise((resolve, reject) => {
     uni.login({
-      provider: 'wechat',
+      provider: 'weixin',
       success: (res) => {
         if (res.code) {
           resolve(res.code)

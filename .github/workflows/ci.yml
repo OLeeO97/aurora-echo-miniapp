@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  server:
+    name: 后端检查
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lingguangwu-server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: lingguangwu-server/package-lock.json
+
+      - run: npm ci
+
+      - name: 生成 Prisma Client
+        run: npx prisma generate
+
+      - name: TypeScript 编译
+        run: npm run build
+
+      - name: 单元测试
+        run: npm test
+
+      - name: ESLint 检查
+        run: npm run lint
+
+  app:
+    name: 前端检查
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lingguangwu-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: lingguangwu-app/package-lock.json
+
+      - run: npm ci
+
+      - name: 类型检查
+        run: npm run type-check
+
+      - name: ESLint 检查
+        run: npm run lint
+
+      - name: 构建小程序
+        run: npm run build:mp-weixin

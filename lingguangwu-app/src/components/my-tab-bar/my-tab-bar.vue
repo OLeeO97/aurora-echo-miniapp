@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ current: number }>()
+defineProps<{ current: number }>()
 function switchTab(url: string) { uni.switchTab({ url }) }
 function goEditor() { uni.navigateTo({ url: '/pages/editor/editor' }) }
 </script>
