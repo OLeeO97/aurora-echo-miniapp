@@ -3,11 +3,11 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: lgw
-      POSTGRES_PASSWORD: lgw_prod_2026
-      POSTGRES_DB: lingguangwu
+      POSTGRES_USER: ${POSTGRES_USER:-lgw}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-lingguangwu}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     networks: [lgw]
@@ -17,11 +17,11 @@ services:
     restart: unless-stopped
     depends_on: [db]
     environment:
-      DATABASE_URL: postgresql://lgw:lgw_prod_2026@db:5432/lingguangwu?schema=public
-      JWT_SECRET: lgw_jwt_9f3a7c2e5b8d4f1a6c0e2b7d9a4f6c8e
-      WECHAT_APPID: wxbfa725febe887a20
-      WECHAT_SECRET: 4cfede5f51befe336d062943a246c17a
-      PORT: 3002
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      WECHAT_APPID: ${WECHAT_APPID}
+      WECHAT_SECRET: ${WECHAT_SECRET}
+      PORT: ${PORT:-3002}
     ports:
       - "3002:3002"
     networks: [lgw]
