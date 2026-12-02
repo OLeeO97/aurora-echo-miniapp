@@ -16,7 +16,7 @@
 | 后端目录 | `/opt/lingguangwu-server`（属主 ubuntu） |
 | 运行方式 | systemd 服务 `lingguangwu.service` |
 | 启动命令 | `/usr/local/bin/node dist/main.js` |
-| 监听端口 | `3001`（src/main.ts 里写死，docker-compose.yml 的 3002 未生效） |
+| 监听端口 | `3001`（`src/main.ts` 为 `process.env.PORT || 3001`，可用环境变量覆盖；docker-compose.yml 的 3002 为容器场景） |
 | 反向代理 | NGINX：80→443，`api.xueqintong.cn` → `127.0.0.1:3001` |
 | HTTPS 证书 | `/etc/letsencrypt/live/xueqintong.cn/`（certbot 自动续期） |
 | 数据库 | Docker 容器 `lingguangwu-db`（postgres:16-alpine），端口 5432 |
@@ -74,7 +74,7 @@ sudo systemctl status lingguangwu.service --no-pager
 curl -s https://api.xueqintong.cn/today -H "Authorization: Bearer <token>" | head -c 500
 ```
 
-看到 `candidatePool` 里带 `ideaCount` 字段即部署成功。前端的 `[API 响应]` log 也能看到同样的返回。
+看到 `cards` 数组含 5 张卡片、`reason: 'ok'` 即部署成功。前端的 `[API 响应]` log 也能看到同样的返回。
 
 ## 4. 部署注意事项
 
