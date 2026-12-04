@@ -73,7 +73,8 @@
       :visible="modalVisible"
       :card="modalCard"
       @close="modalVisible = false"
-      @updated="loadData"
+      @updated="onModalUpdated(modalCard, $event)"
+      @deleted="loadData"
     />
 
     <view v-if="selectMode" class="batch-bar">
@@ -171,12 +172,13 @@ function onCardTap(card: any) {
     return
   }
   if (currentFilter.value === 1) return
-  modalCard.value = {
-    id: card.id,
-    content: card.content,
-    createdAt: card.createdAt,
-  }
+  modalCard.value = card
   modalVisible.value = true
+}
+
+function onModalUpdated(card: any, newContent?: string) {
+  if (newContent === undefined || !card) return
+  card.content = newContent
 }
 async function onBatchAction() {
   if (selectedIds.value.length === 0) {
