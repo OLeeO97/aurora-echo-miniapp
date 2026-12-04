@@ -1,2 +1,2 @@
 -- DropIdeas
-DROP TABLE "ideas";
+DROP TABLE IF EXISTS "ideas";

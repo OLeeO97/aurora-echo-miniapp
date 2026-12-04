@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { CardsModule } from './cards/cards.module';
 import { WarehouseModule } from './warehouse/warehouse.module';
 import { ConfigModule as AppConfigModule } from './config/config.module';
+import { IdeasModule } from './ideas/ideas.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { ConfigModule as AppConfigModule } from './config/config.module';
     CardsModule,
     WarehouseModule,
     AppConfigModule,
+    IdeasModule,
   ],
   controllers: [HealthController],
   providers: [

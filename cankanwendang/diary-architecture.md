@@ -15,6 +15,12 @@
 > - **`GET/PUT /config` 接口保留**但前端不再调用；`rangeDays`/`includeToday`/`dedupeDays` 三项配置不再生效，设置页已删「时间范围」。
 > - 正文中所有 `node-cron`、`CRON` 时序节点、`daily.service`、`/today`、`候选池摘要`、`当日组引用`、R-1/R-5/R-6 决策均为 V4 历史内容，已废弃。
 
+> ## ⚠️ V7 变更说明（2026-12-04）——现行行为以此为准
+> - **恢复 Idea model / ideas 表 / 4 个 idea API**：`prisma/schema.prisma` 重新包含 `model Idea`，`src/ideas/` 模块恢复；迁移 `20261204000000_add_ideas` 在 V5 的 drop 之后重建表。
+> - **tier 三档分类仍不恢复**：`/warehouse/stats` 仍返回 `{counts:{total,trash}}`，`/cards` 不返回 `cardTier/ideaCount`，想法不再派生分类。
+> - **今日卡片删除为单卡替换**：不调用 `fetchToday()`；仅在被删索引 `splice` 一张候选卡，保持 `groupVersion` 与其他卡片 flip 状态不变。
+> - 正文中 Idea / ideas API 相关架构描述自 V7 起重新有效；V5 中「全部删除」口径作废。
+
 > **V4 正式切换声明（2026-11-27）**：本文档已从 V3.x 的微信云开发方案**正式切换**为「平台无关后端 + 可替换前端」架构。技术框架以 `dev-roadmap.html`（技术框架 V2）为准：前端 uni-app（Vue 3 + TypeScript）一套代码编译微信小程序与 iOS/Android APP；后端 NestJS + REST/OpenAPI + JWT + PostgreSQL/Prisma + node-cron + Docker Compose。**后端一次成型，跨端时后端零改动，只换前端编译目标与 `platform/` 适配。** 本文的**产品规则、卡片分类派生、交互约定、视觉口径、页面与组件清单**沿用 V3.5 定稿内容，全部保留；仅把云端实现、鉴权、数据模型、任务与部署迁移到新栈。V3.x 中「微信云开发 / 云函数 / 云数据库 / `_openid` 隔离 / `wx.cloud` 调用」全部作废，**请勿按旧云函数章节开工**。
 
 - **项目名称**：`lingguangwu`（前端仓库 `lingguangwu-app`，后端仓库 `lingguangwu-server`）

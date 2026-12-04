@@ -39,11 +39,49 @@
               <text class="detail-text">{{ card.content }}</text>
             </view>
           </scroll-view>
+
+          <view class="detail-divider"></view>
+          <scroll-view class="idea-scroll" :scroll-y="editingIdeaIdx >= 0 || ideas.length > 2"
+            :show-scrollbar="ideaScrolling" @touchmove="onIdeaScroll">
+            <view class="idea-head">
+              <text>想法记录</text>
+              <text>{{ ideas.length }} 则</text>
+            </view>
+            <block v-for="(idea, idx) in ideas" :key="idea.id">
+              <view v-if="editingIdeaIdx === idx" class="idea-item">
+                <view class="idea-top"><text class="idea-time">{{ formatTime(idea.createdAt) }}</text></view>
+                <textarea class="inline-textarea" v-model="editIdeaText"
+                  placeholder="想法内容" maxlength="200" />
+                <view class="inline-actions">
+                  <text class="inline-btn" @tap="editingIdeaIdx = -1">取消</text>
+                  <text class="inline-btn primary" @tap="onSaveIdea(idea.id)">保存</text>
+                </view>
+              </view>
+              <view v-else class="idea-item">
+                <view class="idea-top">
+                  <text class="idea-time">{{ formatTime(idea.createdAt) }}</text>
+                  <view class="idea-actions">
+                    <text class="idea-edit" @tap="onEditIdea(idx)">编辑</text>
+                    <text class="idea-remove" @tap="onDeleteIdea(idea.id)">移除</text>
+                  </view>
+                </view>
+                <text class="idea-content">{{ idea.content }}</text>
+              </view>
+            </block>
+            <view v-if="ideas.length === 0" class="idea-empty">还没有想法，落笔为记。</view>
+          </scroll-view>
         </view>
+      </view>
+
+      <view v-if="composerOpen" class="idea-composer">
+        <textarea class="composer-textarea" v-model="newIdea"
+          placeholder="写下后续的想法..." maxlength="200" />
+        <view class="composer-submit" @tap="onSubmitIdea">提交</view>
       </view>
 
       <!-- 底部胶囊 -->
       <view class="popup-actions">
+        <view class="idea-toggle-btn" @tap="onToggleComposer">{{ composerOpen ? '收起输入' : '写想法' }}</view>
         <view class="collapse-btn" @tap="onClose">收起</view>
       </view>
     </view>
@@ -55,23 +93,48 @@ import { ref, watch } from 'vue'
 import { api } from '../../api'
 
 const props = defineProps<{ visible: boolean; card: any }>()
-const emit = defineEmits<{ (e: 'close'): void; (e: 'updated', content?: string): void }>()
+const emit = defineEmits<{
+  (e: 'close'): void
+  (e: 'updated', content?: string): void
+  (e: 'deleted', id: string): void
+}>()
 
+const ideas = ref<any[]>([])
 const editingCard = ref(false)
 const editCardText = ref('')
+const editingIdeaIdx = ref(-1)
+const editIdeaText = ref('')
+const composerOpen = ref(false)
+const newIdea = ref('')
 const detailScrolling = ref(false)
+const ideaScrolling = ref(false)
 let detailScrollTimer: ReturnType<typeof setTimeout> | null = null
+let ideaScrollTimer: ReturnType<typeof setTimeout> | null = null
 function onDetailScroll() {
   detailScrolling.value = true
   if (detailScrollTimer) clearTimeout(detailScrollTimer)
   detailScrollTimer = setTimeout(() => { detailScrolling.value = false }, 600)
 }
+function onIdeaScroll() {
+  ideaScrolling.value = true
+  if (ideaScrollTimer) clearTimeout(ideaScrollTimer)
+  ideaScrollTimer = setTimeout(() => { ideaScrolling.value = false }, 600)
+}
 
 watch(() => props.visible, (v) => {
   if (v && props.card) {
     editingCard.value = false
+    editingIdeaIdx.value = -1
+    composerOpen.value = false
+    newIdea.value = ''
+    loadIdeas()
   }
 })
+
+async function loadIdeas() {
+  try { ideas.value = await api.get<any[]>(`/cards/${props.card.id}/ideas`) }
+  catch { ideas.value = [] }
+}
 
 function formatTime(iso: string) {
   if (!iso) return ''
@@ -80,6 +143,7 @@ function formatTime(iso: string) {
   return `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`
 }
 function onClose() { emit('close') }
+function onToggleComposer() { composerOpen.value = !composerOpen.value }
 function onEditCard() {
   if (editingCard.value) { editingCard.value = false; return }
   editCardText.value = props.card.content
@@ -98,11 +162,35 @@ async function onDeleteCard() {
     title: '删除卡片', content: '删除后进入回收站，确定吗？',
     success: async (r) => {
       if (r.confirm) {
-        await api.delete(`/cards/${props.card.id}`)
-        emit('close'); emit('updated')
+        const id = props.card.id
+        await api.delete(`/cards/${id}`)
+        emit('close')
+        emit('deleted', id)
       }
     },
   })
+}
+function onEditIdea(idx: number) {
+  editingIdeaIdx.value = idx
+  editIdeaText.value = ideas.value[idx].content
+}
+async function onSaveIdea(id: string) {
+  if (!editIdeaText.value.trim()) return
+  await api.patch(`/ideas/${id}`, { content: editIdeaText.value.trim() })
+  editingIdeaIdx.value = -1
+  await loadIdeas()
+}
+async function onDeleteIdea(id: string) {
+  await api.delete(`/ideas/${id}`)
+  await loadIdeas()
+}
+async function onSubmitIdea() {
+  if (!newIdea.value.trim()) return
+  await api.post(`/cards/${props.card.id}/ideas`, { content: newIdea.value.trim() })
+  newIdea.value = ''
+  composerOpen.value = false
+  await loadIdeas()
+  uni.showToast({ title: '新想法已提交', icon: 'success' })
 }
 </script>
 
@@ -176,6 +264,24 @@ async function onDeleteCard() {
 .detail-time { font-size: 20rpx; color: #B5A99C; margin-bottom: 12rpx; }
 .detail-text { font-size: 34rpx; line-height: 1.8; color: inherit; font-weight: 500; word-break: break-word; overflow-wrap: break-word; }
 
+/* 想法记录（原型 318-353、519-559 行，1px=2rpx） */
+.detail-divider { height: 2rpx; background: rgba(150,130,105,0.28); flex: none; margin: 24rpx 0; }
+.idea-scroll { flex: 1; min-height: 0; }
+.idea-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 22rpx; color: #A09284; margin: 0 4rpx 12rpx; padding-left: 40rpx;
+}
+.idea-item { padding: 18rpx 0 18rpx 40rpx; border: 0; }
+.idea-top { display: flex; align-items: center; justify-content: space-between; }
+.idea-actions { display: flex; align-items: center; gap: 16rpx; }
+.idea-remove, .idea-edit { font-size: 20rpx; padding: 4rpx; }
+.idea-remove { color: #B0A69B; }
+.idea-edit { color: #B87A3F; }
+.idea-time { font-size: 20rpx; color: #A89E94; }
+.idea-content { font-size: 24rpx; line-height: 1.7; margin-top: 6rpx; white-space: pre-wrap; color: #8D8176; }
+.idea-empty { font-size: 24rpx; color: #B0A69B; padding: 8rpx 4rpx 16rpx 40rpx; }
+.idea-item .inline-textarea { height: 140rpx; min-height: 140rpx; margin-top: 12rpx; }
+
 /* 编辑态 */
 .inline-textarea {
   font-size: 28rpx; line-height: 1.75; color: #332922;
@@ -186,18 +292,31 @@ async function onDeleteCard() {
 }
 .inline-actions {
   flex: none; display: flex; justify-content: flex-end;
-  gap: 16rpx; width: 100%; padding-top: 24rpx;
+  gap: 16rpx; width: 100%; padding-top: 20rpx;
 }
 .inline-btn {
-  font-size: 24rpx; padding: 16rpx 32rpx; border-radius: 16rpx;
-  border: 2rpx solid #EFE9DE; background: #FFFFFF; color: #332922;
+  font-size: 24rpx; padding: 14rpx 36rpx; border-radius: 999rpx;
+  border: 2rpx solid rgba(150,130,105,0.18);
+  background: rgba(255,255,255,0.72);
+  backdrop-filter: blur(12rpx);
+  color: #8D8176;
 }
-.inline-btn.primary { background: #B87A3F; border-color: #B87A3F; color: #FFFFFF; }
+.inline-btn.primary {
+  background: #B87A3F; border-color: #B87A3F; color: #FFFFFF;
+  box-shadow: 0 6rpx 16rpx rgba(184,122,63,0.22);
+}
 
 /* 底部胶囊 */
 .popup-actions {
   flex: none; display: flex; gap: 24rpx; justify-content: center;
   padding: 32rpx 48rpx;
+}
+.idea-toggle-btn {
+  min-width: 192rpx; padding: 16rpx 32rpx; border-radius: 999rpx;
+  border: 2rpx solid rgba(184,122,63,0.45);
+  background: rgba(184,122,63,0.55); backdrop-filter: blur(16rpx);
+  color: #FFFFFF; font-size: 24rpx; font-weight: 500; text-align: center;
+  text-shadow: 0 2rpx 4rpx rgba(80,45,20,0.18);
 }
 .collapse-btn {
   min-width: 156rpx; padding: 16rpx 32rpx; border-radius: 999rpx;
@@ -205,5 +324,15 @@ async function onDeleteCard() {
   background: rgba(255,255,255,0.26); backdrop-filter: blur(16rpx);
   color: #FFFFFF; font-size: 24rpx; text-align: center;
   text-shadow: 0 2rpx 4rpx rgba(0,0,0,0.15);
+}
+.idea-composer { padding: 0 16rpx 24rpx; }
+.composer-textarea {
+  width: 100%; min-height: 144rpx; padding: 24rpx 32rpx; box-sizing: border-box;
+  border-radius: 24rpx; border: 2rpx solid rgba(255,255,255,0.55);
+  background: rgba(255,253,248,0.9); color: #332922; font-size: 28rpx; line-height: 1.75;
+}
+.composer-submit {
+  margin-top: 16rpx; padding: 16rpx; border-radius: 16rpx;
+  background: #B87A3F; color: #FFFFFF; font-size: 26rpx; text-align: center;
 }
 </style>

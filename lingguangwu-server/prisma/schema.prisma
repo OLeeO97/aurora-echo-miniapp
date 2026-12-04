@@ -24,6 +24,7 @@ model User {
   nickname    String?
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   cards       Card[]
+  ideas       Idea[]
   config      UserConfig?
   dailyGroups DailyGroup[]
   identities  UserIdentity[]
@@ -54,9 +55,23 @@ model Card {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ideas          Idea[]
 
   @@index([userId, deletedAt, cardDate(sort: Desc)])
   @@map("cards")
+}
+
+model Idea {
+  id        String   @id @default(uuid()) @db.Uuid
+  cardId    String   @map("card_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  content   String   @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, cardId, createdAt])
+  @@map("ideas")
 }
 
 model UserConfig {

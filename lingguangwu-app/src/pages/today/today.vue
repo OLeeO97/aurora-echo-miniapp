@@ -27,7 +27,7 @@
             v-for="(card, idx) in todayStore.cards"
             :key="`${card.id}-${todayStore.groupVersion}`"
             class="card-slot"
-            :class="{ exiting, entering }"
+            :class="{ exiting: idx < exitingCount, entering: idx >= enteringCount || idx === replacingIdx }"
             :style="slotStyle(idx)"
             @tap="onCardTap(idx)"
           >
@@ -55,6 +55,7 @@
       :card="modalCard"
       @close="modalVisible = false"
       @updated="onModalUpdated(modalCard, $event)"
+      @deleted="onCardDeleted(modalCard, $event)"
     />
 
     <my-tab-bar :current="0" />
@@ -77,9 +78,11 @@ const capsuleGap = menuBtn?.left ? Math.round((sysInfo.windowWidth - menuBtn.lef
 const todayStore = useTodayStore()
 const userStore = useUserStore()
 const flippedSet = ref<string[]>([])
-const exiting = ref(false)
-const entering = ref(false)
+const exitingCount = ref(0)
+const enteringCount = ref(5)
 const swapping = ref(false)
+const replacingIdx = ref<number | null>(null)
+const replacing = ref(false)
 const localShuffled = ref(false)
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const modalVisible = ref(false)
@@ -127,8 +130,8 @@ function slotStyle(idx: number) {
   // 中心点用百分比，配合 translateX(-50%) 居中；1/4/3/5 分区对称
   const positions = [
     { x: 24, y: 44, rotate: -12, z: 1 },   // 上排左
-    { x: 50, y: 12, rotate: 0, z: 3 },     // 上排中
-    { x: 76, y: 44, rotate: 12, z: 2 },    // 上排右
+    { x: 50, y: 12, rotate: 0, z: 2 },     // 上排中
+    { x: 76, y: 44, rotate: 12, z: 3 },    // 上排右
     { x: 35, y: 392, rotate: -7, z: 4 },   // 下排左
     { x: 65, y: 392, rotate: 7, z: 5 },    // 下排右
   ]
@@ -160,34 +163,73 @@ function onModalUpdated(card: any, newContent?: string) {
   if (newContent !== undefined) {
     // 编辑保存：就地更新当前卡片内容，不洗牌、不动翻面
     todayStore.updateCardContent(card?.id, newContent)
-  } else {
-    // 删除卡片：重新核对候选池并出组
-    clearFlips()
-    localShuffled.value = false
-    todayStore.fetchToday()
+  }
+}
+
+async function onCardDeleted(card: any, deletedId?: string) {
+  if (swapping.value || replacing.value) return
+  const id = deletedId || card?.id
+  if (!id) return
+
+  replacing.value = true
+  try {
+    await todayStore.loadCandidatePool()
+    const idx = todayStore.cards.findIndex((c) => c.id === id)
+    const currentIds = todayStore.cards.map((c) => c.id)
+    const replacement = todayStore.candidatePool.find((c) => !currentIds.includes(c.id))
+
+    if (idx < 0 || todayStore.candidatePool.length < 5 || !replacement) {
+      // 候选不足或找不到补位卡：退回整组逻辑
+      clearFlips()
+      localShuffled.value = false
+      await todayStore.fetchToday()
+      return
+    }
+
+    // 只移除被删卡片的翻面记录，其余卡片翻面状态保持不变
+    flippedSet.value = flippedSet.value.filter((cid) => cid !== id)
+    uni.setStorageSync(flipKey(), flippedSet.value)
+
+    // 只替换被删槽位：key 变化让旧节点销毁、新节点从右侧飞入
+    replacingIdx.value = idx
+    todayStore.cards.splice(idx, 1, replacement)
+    await nextTick()
+    await sleep(50)
+    replacingIdx.value = null
+    await sleep(520)
+  } finally {
+    replacingIdx.value = null
+    replacing.value = false
   }
 }
 
 async function onShuffle() {
-  if (swapping.value) return
+  if (swapping.value || replacing.value) return
   if (todayStore.candidatePool.length < 5) {
     uni.showToast({ title: '候选卡片不足 5 张', icon: 'none' })
     return
   }
   swapping.value = true
 
-  exiting.value = true
+  for (let i = 1; i <= 5; i += 1) {
+    exitingCount.value = i
+    await sleep(80)
+  }
   await sleep(360)
 
   todayStore.shuffleLocal()
   localShuffled.value = true
   clearFlips()
 
-  entering.value = true
-  exiting.value = false
+  exitingCount.value = 0
+  enteringCount.value = 0
   await nextTick()
   await sleep(50)
-  entering.value = false
+
+  for (let i = 1; i <= 5; i += 1) {
+    enteringCount.value = i
+    await sleep(100)
+  }
   await sleep(460)
 
   swapping.value = false
@@ -228,13 +270,12 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
   transition: transform 0.5s cubic-bezier(0.22,1,0.36,1), opacity 0.4s ease;
 }
 .card-slot.exiting {
-  transform: translateX(-200%) rotate(-24deg) !important;
+  transform: translateX(-400%) rotate(-24deg) !important;
   opacity: 0;
   transition: transform 0.36s cubic-bezier(0.4,0,0.2,1), opacity 0.36s ease !important;
 }
 .card-slot.entering {
   transform: translateX(200%) rotate(24deg) !important;
-  opacity: 0;
   transition: none !important;
 }
 .again-wrap { margin-top: 12rpx; padding: 0 32rpx 32rpx; }
