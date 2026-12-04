@@ -291,7 +291,7 @@ async function onSubmitIdea() {
 .idea-remove { color: #B0A69B; }
 .idea-edit { color: #B87A3F; }
 .idea-time { font-size: 20rpx; color: #A89E94; }
-.idea-content { font-size: 24rpx; line-height: 1.7; margin-top: 6rpx; white-space: pre-wrap; color: #8D8176; }
+.idea-content { font-size: 24rpx; line-height: 1.7; margin-top: 6rpx; white-space: pre-wrap; color: inherit; }
 .idea-empty { font-size: 24rpx; color: #B0A69B; padding: 8rpx 4rpx 16rpx 40rpx; }
 .idea-item .inline-textarea { height: 140rpx; min-height: 140rpx; margin-top: 12rpx; }
 
