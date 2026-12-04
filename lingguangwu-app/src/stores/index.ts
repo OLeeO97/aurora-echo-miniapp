@@ -79,7 +79,7 @@ export const useTodayStore = defineStore('today', () => {
   /** 无限洗牌：纯随机，不排除已刷过的卡片 */
   function shuffleLocal() {
     if (candidatePool.value.length < 5) {
-      uni.showToast({ title: '候选卡片不足 5 张', icon: 'none' })
+      uni.showToast({ title: '候选灵光不足 5 道', icon: 'none' })
       return false
     }
     const pool = [...candidatePool.value]
@@ -99,7 +99,7 @@ export const useTodayStore = defineStore('today', () => {
       if (candidatePool.value.length < 5) {
         insufficient.value = true
         reason.value = 'insufficient'
-        tip.value = '需要 5 条卡片才能开始随机推送'
+        tip.value = '需要 5 道灵光才能开始随机推送'
         cards.value = []
       } else {
         insufficient.value = false

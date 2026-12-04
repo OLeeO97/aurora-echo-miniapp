@@ -29,7 +29,7 @@
         <input
           class="search-input"
           v-model="keyword"
-          placeholder="搜索卡片关键词"
+          placeholder="搜索灵光关键词"
           placeholder-style="color:#B0A69B"
           confirm-type="search"
         />
@@ -39,7 +39,7 @@
 
     <scroll-view class="content" scroll-y>
       <view v-if="groupedCards.length === 0" class="idea-empty">
-        {{ keyword.trim() ? '没有找到匹配的卡片。' : '这一类暂时没有卡片。' }}
+        {{ keyword.trim() ? '没有找到匹配的灵光。' : '这一类暂时没有灵光。' }}
       </view>
 
       <view v-for="group in groupedCards" :key="group.date" class="group-block">
@@ -102,7 +102,7 @@ const statusBarHeight = Math.round((sysInfo.statusBarHeight ?? 20) * 750 / sysIn
 const menuBtn = typeof uni.getMenuButtonBoundingClientRect === 'function' ? uni.getMenuButtonBoundingClientRect() : null
 const capsuleGap = menuBtn?.left ? Math.round((sysInfo.windowWidth - menuBtn.left) * 750 / sysInfo.windowWidth) + 16 : 210
 
-const tabs = [{ label: '全部卡片' }, { label: '回收站' }]
+const tabs = [{ label: '全部灵光' }, { label: '回收站' }]
 const counts = ref([0, 0])
 const currentFilter = ref(0)
 const keyword = ref('')
@@ -182,14 +182,14 @@ function onModalUpdated(card: any, newContent?: string) {
 }
 async function onBatchAction() {
   if (selectedIds.value.length === 0) {
-    uni.showToast({ title: '请先选择卡片', icon: 'none' })
+    uni.showToast({ title: '请先选择灵光', icon: 'none' })
     return
   }
   const isTrash = currentFilter.value === 1
   const ids = [...selectedIds.value]
   uni.showModal({
     title: isTrash ? '永久删除' : '移入回收站',
-    content: isTrash ? `将永久删除 ${ids.length} 张卡片，不可撤销，确定吗？` : `将 ${ids.length} 张卡片移入回收站，确定吗？`,
+    content: isTrash ? `将永久删除 ${ids.length} 道灵光，不可撤销，确定吗？` : `将 ${ids.length} 道灵光移入回收站，确定吗？`,
     success: async (r) => {
       if (!r.confirm) return
       uni.showLoading({ title: '处理中' })
@@ -228,7 +228,7 @@ async function onPurge(id: string) {
 }
 async function onBatchRestore() {
   if (selectedIds.value.length === 0) {
-    uni.showToast({ title: '请先选择卡片', icon: 'none' })
+    uni.showToast({ title: '请先选择灵光', icon: 'none' })
     return
   }
   const ids = [...selectedIds.value]

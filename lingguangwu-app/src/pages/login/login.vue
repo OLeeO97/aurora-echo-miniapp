@@ -4,11 +4,11 @@
     <view class="login-wrap">
       <view class="login-card">
         <text class="card-title">登录灵光晤</text>
-        <text class="login-desc">微信一键登录，让想法安心留存</text>
+        <text class="login-desc">微信一键登录，让灵光与回响安心留存</text>
         <button class="wechat-btn" :loading="loading" @tap="handleLogin">微信一键登录</button>
         <text class="login-note">不绑手机号 · 多设备同步</text>
       </view>
-      <text class="file-no">灵光晤 · 让每个想法都有回响</text>
+      <text class="file-no">灵光晤 · 让每道灵光都有回响</text>
     </view>
   </view>
 </template>

@@ -17,8 +17,8 @@
 
       <view v-else-if="todayStore.insufficient" class="state-view">
         <view class="empty-icon">✦</view>
-        <text class="state-text">{{ todayStore.tip || '需要 5 条卡片才能开始随机推送' }}</text>
-        <text class="state-hint">先去写 5 张卡片吧</text>
+        <text class="state-text">{{ todayStore.tip || '需要 5 道灵光才能开始随机推送' }}</text>
+        <text class="state-hint">先去写 5 道灵光吧</text>
       </view>
 
       <view v-else class="cards-area">
@@ -206,7 +206,7 @@ async function onCardDeleted(card: any, deletedId?: string) {
 async function onShuffle() {
   if (swapping.value || replacing.value) return
   if (todayStore.candidatePool.length < 5) {
-    uni.showToast({ title: '候选卡片不足 5 张', icon: 'none' })
+    uni.showToast({ title: '候选灵光不足 5 道', icon: 'none' })
     return
   }
   swapping.value = true

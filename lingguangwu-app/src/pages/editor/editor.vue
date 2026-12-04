@@ -12,11 +12,11 @@
 
     <scroll-view class="content" scroll-y>
       <view class="editor-card">
-        <text class="field-label">种子想法 *</text>
+        <text class="field-label">灵光 *</text>
         <textarea
           class="seed-input"
           v-model="content"
-          placeholder="记录此刻想法，期待未来再次相见..."
+          placeholder="记录此刻的灵光，期待未来再次相见..."
           placeholder-style="color:#B0A69B"
           :maxlength="2000"
           :focus="focused"
@@ -46,13 +46,13 @@ const focused = ref(true)
 async function handleSave() {
   const text = content.value.trim()
   if (!text) {
-    uni.showToast({ title: '请先写下种子想法', icon: 'none' })
+    uni.showToast({ title: '请先写下灵光', icon: 'none' })
     return
   }
   saving.value = true
   try {
     await api.post('/cards', { content: text })
-    uni.showToast({ title: '种子想法已保存', icon: 'success' })
+    uni.showToast({ title: '灵光已保存', icon: 'success' })
     setTimeout(() => uni.switchTab({ url: '/pages/today/today' }), 600)
   } catch (err: any) {
     uni.showToast({ title: err?.message || '保存失败', icon: 'none' })

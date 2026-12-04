@@ -1,11 +1,11 @@
 <template>
   <view v-if="visible" class="card-overlay show">
     <view class="card-backdrop" @tap="onClose"></view>
-    <view class="card-popup">
+    <view class="card-popup" :style="{ paddingTop: popupHeaderGap + 'rpx' }">
       <!-- 头部 -->
       <view class="popup-head">
-        <text class="popup-title">卡片内容</text>
-        <text class="text-btn" @tap="onEditCard">{{ editingCard ? '取消' : '编辑卡片' }}</text>
+        <text class="popup-title">灵光内容</text>
+        <text class="text-btn" @tap="onEditCard">{{ editingCard ? '取消' : '编辑灵光' }}</text>
         <text class="text-btn danger" @tap="onDeleteCard">删除</text>
         <view class="popup-close" @tap="onClose"><text class="close-x">×</text></view>
       </view>
@@ -22,7 +22,7 @@
               <textarea
                 class="inline-textarea"
                 v-model="editCardText"
-                placeholder="卡片正文"
+                placeholder="灵光内容"
                 maxlength="2000"
               />
             </scroll-view>
@@ -44,14 +44,14 @@
           <scroll-view class="idea-scroll" :scroll-y="editingIdeaIdx >= 0 || ideas.length > 2"
             :show-scrollbar="ideaScrolling" @touchmove="onIdeaScroll">
             <view class="idea-head">
-              <text>想法记录</text>
+              <text>回响记录</text>
               <text>{{ ideas.length }} 则</text>
             </view>
             <block v-for="(idea, idx) in ideas" :key="idea.id">
               <view v-if="editingIdeaIdx === idx" class="idea-item">
                 <view class="idea-top"><text class="idea-time">{{ formatTime(idea.createdAt) }}</text></view>
                 <textarea class="inline-textarea" v-model="editIdeaText"
-                  placeholder="想法内容" maxlength="200" />
+                  placeholder="回响内容" maxlength="200" />
                 <view class="inline-actions">
                   <text class="inline-btn" @tap="editingIdeaIdx = -1">取消</text>
                   <text class="inline-btn primary" @tap="onSaveIdea(idea.id)">保存</text>
@@ -68,20 +68,20 @@
                 <text class="idea-content">{{ idea.content }}</text>
               </view>
             </block>
-            <view v-if="ideas.length === 0" class="idea-empty">还没有想法，落笔为记。</view>
+            <view v-if="ideas.length === 0" class="idea-empty">还没有回响，落笔为记。</view>
           </scroll-view>
         </view>
       </view>
 
       <view v-if="composerOpen" class="idea-composer">
         <textarea class="composer-textarea" v-model="newIdea"
-          placeholder="写下后续的想法..." maxlength="200" />
+          placeholder="写下新的回响..." maxlength="200" />
         <view class="composer-submit" @tap="onSubmitIdea">提交</view>
       </view>
 
       <!-- 底部胶囊 -->
       <view class="popup-actions">
-        <view class="idea-toggle-btn" @tap="onToggleComposer">{{ composerOpen ? '收起输入' : '写想法' }}</view>
+        <view class="idea-toggle-btn" @tap="onToggleComposer">{{ composerOpen ? '收起输入' : '写回响' }}</view>
         <view class="collapse-btn" @tap="onClose">收起</view>
       </view>
     </view>
@@ -91,6 +91,15 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { api } from '../../api'
+
+const sysInfo = uni.getSystemInfoSync()
+const menuBtn = typeof uni.getMenuButtonBoundingClientRect === 'function'
+  ? uni.getMenuButtonBoundingClientRect()
+  : null
+const windowHeightRpx = Math.round(750 * sysInfo.windowHeight / sysInfo.windowWidth)
+const popupTopRpx = Math.round(windowHeightRpx * 0.09)
+const capsuleBottomRpx = Math.round((menuBtn?.bottom ?? ((sysInfo.statusBarHeight ?? 20) + 32)) * 750 / sysInfo.windowWidth)
+const popupHeaderGap = Math.max(0, capsuleBottomRpx + 16 - popupTopRpx)
 
 const props = defineProps<{ visible: boolean; card: any }>()
 const emit = defineEmits<{
@@ -155,11 +164,11 @@ async function onSaveCard() {
   await api.patch(`/cards/${props.card.id}`, { content: newContent })
   editingCard.value = false
   emit('updated', newContent)
-  uni.showToast({ title: '卡片已更新', icon: 'success' })
+  uni.showToast({ title: '灵光已更新', icon: 'success' })
 }
 async function onDeleteCard() {
   uni.showModal({
-    title: '删除卡片', content: '删除后进入回收站，确定吗？',
+    title: '删除灵光', content: '删除后进入回收站，确定吗？',
     success: async (r) => {
       if (r.confirm) {
         const id = props.card.id
@@ -190,13 +199,13 @@ async function onSubmitIdea() {
   newIdea.value = ''
   composerOpen.value = false
   await loadIdeas()
-  uni.showToast({ title: '新想法已提交', icon: 'success' })
+  uni.showToast({ title: '新回响已提交', icon: 'success' })
 }
 </script>
 
 <style scoped>
 /* 严格照抄原型 477-553 行 + 286-347 行，1px=2rpx */
-.card-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100; }
+.card-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; }
 .card-backdrop {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(84,72,60,0.42);
   backdrop-filter: blur(32rpx) saturate(0.9);
@@ -206,7 +215,7 @@ async function onSubmitIdea() {
 
 .card-popup {
   position: absolute; left: 50%; top: 50%;
-  width: calc(100% - 64rpx); max-height: 90%;
+  width: calc(100% - 64rpx); height: 82%; max-height: 88%;
   box-sizing: border-box;
   display: flex; flex-direction: column; background: transparent;
   animation: popupRise 0.42s cubic-bezier(0.2,0.8,0.2,1) both;
@@ -235,13 +244,17 @@ async function onSubmitIdea() {
   background: rgba(255,255,255,0.18); backdrop-filter: blur(12rpx);
 }
 .close-x { color: #FFF; font-size: 34rpx; line-height: 1; }
-.popup-body { flex: 1; min-height: 0; padding: 8rpx 8rpx 16rpx; }
+.popup-body {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  padding: 8rpx 8rpx 16rpx; box-sizing: border-box;
+}
 
 /* 详情卡 */
 .detail-card {
   position: relative; border-radius: 24rpx;
   padding: 48rpx;
-  height: 720rpx; display: flex; flex-direction: column; box-sizing: border-box;
+  flex: 1; min-height: 0; height: auto;
+  display: flex; flex-direction: column; box-sizing: border-box;
   border: 2rpx solid rgba(255,255,255,0.62);
   background: rgba(255,253,248,0.84); color: #2C2620;
   backdrop-filter: blur(36rpx) saturate(1.12);

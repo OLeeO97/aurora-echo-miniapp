@@ -1,13 +1,13 @@
 <template>
   <view class="tabbar">
     <view class="tab tab-left" :class="{ active: current === 0 }" @tap="switchTab('/pages/today/today')">
-      <text>今日卡片</text>
+      <text>今日回响</text>
     </view>
     <view class="plus-halo">
       <view class="plus-btn" @tap="goEditor">+</view>
     </view>
     <view class="tab tab-right" :class="{ active: current === 1 }" @tap="switchTab('/pages/warehouse/warehouse')">
-      <text>卡片仓库</text>
+      <text>灵光仓库</text>
     </view>
   </view>
 </template>

@@ -17,14 +17,14 @@
     {
       "path": "pages/editor/editor",
       "style": {
-        "navigationBarTitleText": "写卡片",
+        "navigationBarTitleText": "写灵光",
         "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/warehouse/warehouse",
       "style": {
-        "navigationBarTitleText": "卡片仓库",
+        "navigationBarTitleText": "灵光仓库",
         "enablePullDownRefresh": true,
         "navigationStyle": "custom"
       }
@@ -51,11 +51,11 @@
     "list": [
       {
         "pagePath": "pages/today/today",
-        "text": "今日卡片"
+        "text": "今日回响"
       },
       {
         "pagePath": "pages/warehouse/warehouse",
-        "text": "卡片仓库"
+        "text": "灵光仓库"
       }
     ]
   }

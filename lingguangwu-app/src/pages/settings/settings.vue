@@ -13,19 +13,19 @@
       <view class="account-card">
         <view class="account-avatar">晤</view>
         <view class="account-info">
-          <text class="account-name">写卡片的人</text>
+          <text class="account-name">写灵光的人</text>
           <text class="account-status">已登录（微信一键登录）</text>
         </view>
       </view>
 
       <!-- 推送配置 -->
       <view class="settings-group">
-        <text class="settings-group-title">卡片推送配置</text>
+        <text class="settings-group-title">灵光推送配置</text>
         <view class="setting-row">
-          <text class="row-label">每次张数</text>
-          <text class="readonly-value">5 张（固定）</text>
+          <text class="row-label">每次道数</text>
+          <text class="readonly-value">5 道（固定）</text>
         </view>
-        <text class="settings-note">在「今日卡片」页点「再来一组」可无限随机换一组。</text>
+        <text class="settings-note">在「今日回响」页点「再来一组」可无限随机换一组。</text>
       </view>
 
       <!-- 关于 -->
@@ -54,7 +54,7 @@ const userStore = useUserStore()
 
 function goBack() { uni.navigateBack() }
 function showUsage() {
-  uni.showModal({ title: '使用说明', content: '写下种子想法，随时与过往的卡片重逢。点卡片翻面看内容，点「再来一组」可无限随机换一组。', showCancel: false })
+  uni.showModal({ title: '使用说明', content: '写下灵光，随时与过往的灵光重逢。点回响翻面看内容，点「再来一组」可无限随机换一组。', showCancel: false })
 }
 function onClearCache() {
   uni.showModal({
