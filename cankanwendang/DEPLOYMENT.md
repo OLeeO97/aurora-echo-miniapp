@@ -5,6 +5,12 @@
 > - `/warehouse/stats` 返回体改为 `{counts:{total,trash}}`；验收时不再看 `ideaCount` 字段。
 > - 后端源码部署流程不变：本地 `scp -r src/*` → 服务器 `./node_modules/.bin/tsc -p tsconfig.json` → kill 旧 PID → `nohup node dist/main.js > app.log 2>&1 &` → `/health` 验证。
 
+> ## ⚠️ V6 变更说明（2026-12-04）
+> - **daily 模块整体删除**：`src/daily/` 四个文件、`/today` 与 `/today/refresh` 接口、`node-cron` 依赖全部移除；不再有 08:00 定时任务与当日组。
+> - **现行逻辑**：仓库满 5 张即可在「今日卡片」页随机显示一组 5 张；点「再来一组」无限次纯随机换组，刷过的卡片也可能再次出现。
+> - `daily_groups` 表保留（历史数据不丢），代码不再读写；`GET/PUT /config` 接口保留但前端不再调用，设置页已删「时间范围」。
+> - 部署验收改为 `/health` 返回 200；下方正文凡出现 `daily.service.ts` / `/today` / 定时任务处均为 V4 历史描述，以本声明为准。
+
 > 最后核对：2026-11-30。所有命令在本地终端执行，通过 `ssh ubuntu@43.143.64.161` 连接服务器。
 
 ## 1. 线上架构
@@ -21,7 +27,7 @@
 | HTTPS 证书 | `/etc/letsencrypt/live/xueqintong.cn/`（certbot 自动续期） |
 | 数据库 | Docker 容器 `lingguangwu-db`（postgres:16-alpine），端口 5432 |
 | 环境配置 | `/opt/lingguangwu-server/.env`（DATABASE_URL / JWT_SECRET / WECHAT_APPID / WECHAT_SECRET） |
-| 定时任务 | node-cron：每天 08:00 (Asia/Shanghai) 生成当日组 |
+| 定时任务 | 无（daily 模块与 node-cron 已移除，按需随机） |
 
 > 同机还跑着别的站点（班级打卡 3000、BookNotes Digest 8000），改 NGINX 时注意别动到其他 `server` 块。
 
@@ -57,8 +63,8 @@ sudo docker exec -it lingguangwu-db psql -U lgw -d lingguangwu
 
 ```bash
 # 在本地项目根目录执行（传你改过的源文件；.env / node_modules / dist 不要传）
-scp lingguangwu-server/src/daily/daily.service.ts \
-    ubuntu@43.143.64.161:/opt/lingguangwu-server/src/daily/daily.service.ts
+scp lingguangwu-server/src/cards/cards.service.ts \
+    ubuntu@43.143.64.161:/opt/lingguangwu-server/src/cards/cards.service.ts
 
 # 登录服务器编译并重启
 ssh ubuntu@43.143.64.161
@@ -71,10 +77,10 @@ sudo systemctl status lingguangwu.service --no-pager
 验证：
 
 ```bash
-curl -s https://api.xueqintong.cn/today -H "Authorization: Bearer <token>" | head -c 500
+curl -s https://api.xueqintong.cn/health
 ```
 
-看到 `cards` 数组含 5 张卡片、`reason: 'ok'` 即部署成功。前端的 `[API 响应]` log 也能看到同样的返回。
+看到 `{"status":"ok"}` 即服务正常；再到小程序「今日卡片」页确认能随机出一组 5 张。
 
 ## 4. 部署注意事项
 
@@ -83,7 +89,6 @@ curl -s https://api.xueqintong.cn/today -H "Authorization: Bearer <token>" | hea
 - **`.env` / `JWT_SECRET` / `WECHAT_SECRET` 绝不提交 git**（GitHub 仓库 `aurora-echo-miniapp`，基线 tag `v1.0.0`）。
 - **前端改动不上服务器**：`lingguangwu-app` 的代码在微信开发者工具重新编译、上传体验版/提交审核即可。
 - **数据库 schema 变更**：如果改了 `prisma/schema.prisma`，编译后还要 `npx prisma migrate deploy`（或按 prisma 目录里的 SQL 手动执行），再重启服务。
-- **定时任务**：修改 cron 相关代码后必须重启服务才生效；日志里每天 08:00 有 `定时任务触发` 记录可核对。
 
 ## 5. 常见故障排查
 

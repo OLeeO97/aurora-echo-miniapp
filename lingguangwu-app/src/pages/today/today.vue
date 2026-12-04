@@ -99,8 +99,18 @@ onMounted(() => {
   localShuffled.value = false
   todayStore.fetchToday()
 })
-onShow(() => {
-  if (!todayStore.loading && !localShuffled.value) todayStore.fetchToday()
+onShow(async () => {
+  if (todayStore.loading) return
+  if (!localShuffled.value) {
+    todayStore.fetchToday()
+    return
+  }
+  // 已经洗过牌：只重新核对候选池，不换掉当前这组
+  await todayStore.loadCandidatePool()
+  if (todayStore.candidatePool.length < 5) {
+    // 候选不足（如刚删了卡片）→ 回到空状态
+    todayStore.fetchToday()
+  }
 })
 onPullDownRefresh(async () => {
   localShuffled.value = false
