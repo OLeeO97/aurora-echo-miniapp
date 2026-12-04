@@ -52,11 +52,15 @@
             v-for="(card, idx) in group.cards"
             :key="card.id"
             class="repo-card"
-            :class="{ trash: currentFilter === 1, tilt: idx % 3 === 1, 'tilt-r': idx % 3 === 2 }"
+            :class="{ trash: currentFilter === 1, tilt: idx % 3 === 1, 'tilt-r': idx % 3 === 2, selected: selectedIds.includes(card.id), 'select-mode': selectMode }"
             @tap="onCardTap(card)"
+            @longpress="onLongPress(card)"
           >
+            <view v-if="selectMode" class="check-mark" :class="{ checked: selectedIds.includes(card.id) }">
+              {{ selectedIds.includes(card.id) ? '✓' : '' }}
+            </view>
             <text class="repo-text">{{ card.content }}</text>
-            <view v-if="currentFilter === 1" class="repo-actions">
+            <view v-if="currentFilter === 1 && !selectMode" class="repo-actions">
               <text class="mini-btn" @tap.stop="onRestore(card.id)">恢复</text>
               <text class="mini-btn danger" @tap.stop="onPurge(card.id)">永久删除</text>
             </view>
@@ -71,6 +75,16 @@
       @close="modalVisible = false"
       @updated="loadData"
     />
+
+    <view v-if="selectMode" class="batch-bar">
+      <text class="batch-count">已选 {{ selectedIds.length }} 张</text>
+      <text class="batch-done" @tap="exitSelectMode">完成</text>
+      <text v-if="currentFilter === 1" class="batch-restore" @tap="onBatchRestore">恢复</text>
+      <text class="batch-action" :class="{ danger: currentFilter === 1 }" @tap="onBatchAction">
+        {{ currentFilter === 1 ? '永久删除' : '移入回收站' }}
+      </text>
+    </view>
+
     <my-tab-bar :current="1" />
   </view>
 </template>
@@ -95,6 +109,8 @@ const allCards = ref<any[]>([])
 const trashCards = ref<any[]>([])
 const modalVisible = ref(false)
 const modalCard = ref<any>(null)
+const selectMode = ref(false)
+const selectedIds = ref<string[]>([])
 
 onShow(() => { loadData() })
 onPullDownRefresh(async () => {
@@ -138,8 +154,22 @@ const groupedCards = computed(() => {
   return groups
 })
 
-function onFilter(idx: number) { currentFilter.value = idx }
+function onFilter(idx: number) { exitSelectMode(); currentFilter.value = idx }
+function onLongPress(card: any) {
+  selectMode.value = true
+  if (!selectedIds.value.includes(card.id)) selectedIds.value.push(card.id)
+}
+function exitSelectMode() {
+  selectMode.value = false
+  selectedIds.value = []
+}
 function onCardTap(card: any) {
+  if (selectMode.value) {
+    const i = selectedIds.value.indexOf(card.id)
+    if (i >= 0) selectedIds.value.splice(i, 1)
+    else selectedIds.value.push(card.id)
+    return
+  }
   if (currentFilter.value === 1) return
   modalCard.value = {
     id: card.id,
@@ -147,6 +177,35 @@ function onCardTap(card: any) {
     createdAt: card.createdAt,
   }
   modalVisible.value = true
+}
+async function onBatchAction() {
+  if (selectedIds.value.length === 0) {
+    uni.showToast({ title: '请先选择卡片', icon: 'none' })
+    return
+  }
+  const isTrash = currentFilter.value === 1
+  const ids = [...selectedIds.value]
+  uni.showModal({
+    title: isTrash ? '永久删除' : '移入回收站',
+    content: isTrash ? `将永久删除 ${ids.length} 张卡片，不可撤销，确定吗？` : `将 ${ids.length} 张卡片移入回收站，确定吗？`,
+    success: async (r) => {
+      if (!r.confirm) return
+      uni.showLoading({ title: '处理中' })
+      try {
+        await Promise.all(ids.map((id) =>
+          isTrash ? api.delete(`/cards/${id}/purge`) : api.delete(`/cards/${id}`)
+        ))
+        uni.showToast({ title: `已处理 ${ids.length} 张`, icon: 'success' })
+        exitSelectMode()
+        loadData()
+      } catch (e) {
+        console.error('批量删除失败', e)
+        uni.showToast({ title: '部分删除失败，请重试', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    },
+  })
 }
 async function onRestore(id: string) {
   await api.post(`/cards/${id}/restore`)
@@ -164,6 +223,25 @@ async function onPurge(id: string) {
       }
     },
   })
+}
+async function onBatchRestore() {
+  if (selectedIds.value.length === 0) {
+    uni.showToast({ title: '请先选择卡片', icon: 'none' })
+    return
+  }
+  const ids = [...selectedIds.value]
+  uni.showLoading({ title: '恢复中' })
+  try {
+    await Promise.all(ids.map((id) => api.post(`/cards/${id}/restore`)))
+    uni.showToast({ title: `已恢复 ${ids.length} 张`, icon: 'success' })
+    exitSelectMode()
+    loadData()
+  } catch (e) {
+    console.error('批量恢复失败', e)
+    uni.showToast({ title: '部分恢复失败，请重试', icon: 'none' })
+  } finally {
+    uni.hideLoading()
+  }
 }
 function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
 </script>
@@ -260,11 +338,12 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
 .repo-card { background: rgba(255,253,248,0.72); color: #4A3F35; }
 .repo-card.tilt { transform: rotate(-1deg); }
 .repo-card.tilt-r { transform: rotate(1deg); }
-.repo-card.trash { padding-bottom: 72rpx; }
+.repo-card.trash { padding-bottom: 108rpx; }
 .repo-text {
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
-.repo-actions { position: absolute; left: 16rpx; right: 16rpx; bottom: 16rpx; display: flex; gap: 16rpx; }
+.repo-card.trash .repo-text { -webkit-line-clamp: 3; }
+.repo-actions { position: absolute; left: 16rpx; right: 16rpx; bottom: 12rpx; display: flex; gap: 12rpx; }
 .mini-btn {
   flex: 1; min-width: 0; font-size: 24rpx; line-height: 1.2; text-align: center;
   padding: 8rpx; border: 2rpx solid currentColor; border-radius: 8rpx;
@@ -272,4 +351,41 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
 }
 .mini-btn.danger { color: #9A5A4D; }
 .idea-empty { font-size: 24rpx; color: #B0A69B; padding: 64rpx 48rpx; text-align: center; }
+
+/* 多选模式 */
+.repo-card.select-mode { opacity: 0.86; }
+.repo-card.selected {
+  opacity: 1;
+  border-color: #B87A3F;
+  box-shadow: 0 0 0 3rpx rgba(184,122,63,0.35), 0 12rpx 36rpx rgba(60,45,30,0.08);
+}
+.check-mark {
+  position: absolute; top: 12rpx; right: 12rpx; z-index: 2;
+  width: 36rpx; height: 36rpx; border-radius: 999rpx;
+  border: 2rpx solid #B7ADA1; background: rgba(255,255,255,0.85);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24rpx; color: #FFFFFF; line-height: 1;
+}
+.check-mark.checked { background: #B87A3F; border-color: #B87A3F; }
+.batch-bar {
+  position: fixed; left: 0; right: 0; bottom: 116rpx; z-index: 50;
+  display: flex; align-items: center; gap: 16rpx;
+  padding: 20rpx 32rpx; box-sizing: border-box;
+  background: #FFFDF8; border-top: 2rpx solid #EFE9DE;
+  box-shadow: 0 -8rpx 24rpx rgba(60,45,30,0.08);
+}
+.batch-count { flex: 1; min-width: 0; font-size: 26rpx; color: #6E6154; }
+.batch-done {
+  flex: none; padding: 12rpx 24rpx; font-size: 26rpx; color: #6E6154;
+  border: 2rpx solid #E7DFD1; border-radius: 999rpx;
+}
+.batch-restore {
+  flex: none; padding: 12rpx 24rpx; font-size: 26rpx; color: #B87A3F;
+  border: 2rpx solid #B87A3F; border-radius: 999rpx;
+}
+.batch-action {
+  flex: none; padding: 12rpx 28rpx; font-size: 26rpx; color: #FFFFFF;
+  background: #B87A3F; border-radius: 999rpx;
+}
+.batch-action.danger { background: #9A5A4D; }
 </style>

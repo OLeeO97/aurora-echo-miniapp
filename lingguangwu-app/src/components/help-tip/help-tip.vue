@@ -9,6 +9,7 @@
         <view class="row"><text class="idx">1</text><text class="line">每天记录想法，写成卡片</text></view>
         <view class="row"><text class="idx">2</text><text class="line">仓库满 5 张即可查看卡片，点「再来一组」可无限随机换一组</text></view>
         <view class="row"><text class="idx">3</text><text class="line">点卡片翻面看内容，再次点击可收起</text></view>
+        <view class="row"><text class="idx">4</text><text class="line">在仓库或回收站长按卡片可进入多选，批量移入回收站、永久删除或恢复</text></view>
 
         <view class="ok-btn" @tap="close">知道了</view>
       </view>
