@@ -54,7 +54,7 @@
       :visible="modalVisible"
       :card="modalCard"
       @close="modalVisible = false"
-      @updated="onModalUpdated"
+      @updated="onModalUpdated(modalCard, $event)"
     />
 
     <my-tab-bar :current="0" />
@@ -156,10 +156,14 @@ function onCardTap(idx: number) {
   }
 }
 
-function onModalUpdated() {
-  if (localShuffled.value) {
-    todayStore.loadCandidatePool()
+function onModalUpdated(card: any, newContent?: string) {
+  if (newContent !== undefined) {
+    // 编辑保存：就地更新当前卡片内容，不洗牌、不动翻面
+    todayStore.updateCardContent(card?.id, newContent)
   } else {
+    // 删除卡片：重新核对候选池并出组
+    clearFlips()
+    localShuffled.value = false
     todayStore.fetchToday()
   }
 }

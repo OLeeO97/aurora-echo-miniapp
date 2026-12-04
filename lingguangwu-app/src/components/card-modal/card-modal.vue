@@ -55,7 +55,7 @@ import { ref, watch } from 'vue'
 import { api } from '../../api'
 
 const props = defineProps<{ visible: boolean; card: any }>()
-const emit = defineEmits<{ (e: 'close'): void; (e: 'updated'): void }>()
+const emit = defineEmits<{ (e: 'close'): void; (e: 'updated', content?: string): void }>()
 
 const editingCard = ref(false)
 const editCardText = ref('')
@@ -90,7 +90,7 @@ async function onSaveCard() {
   const newContent = editCardText.value.trim()
   await api.patch(`/cards/${props.card.id}`, { content: newContent })
   editingCard.value = false
-  emit('updated')
+  emit('updated', newContent)
   uni.showToast({ title: '卡片已更新', icon: 'success' })
 }
 async function onDeleteCard() {

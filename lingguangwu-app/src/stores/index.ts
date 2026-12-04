@@ -68,6 +68,14 @@ export const useTodayStore = defineStore('today', () => {
     }
   }
 
+  /** 就地更新卡片内容（编辑保存后保持当前组与翻面状态） */
+  function updateCardContent(id: string, content: string) {
+    const inCards = cards.value.find((c) => c.id === id)
+    if (inCards) inCards.content = content
+    const inPool = candidatePool.value.find((c) => c.id === id)
+    if (inPool) inPool.content = content
+  }
+
   /** 无限洗牌：纯随机，不排除已刷过的卡片 */
   function shuffleLocal() {
     if (candidatePool.value.length < 5) {
@@ -107,6 +115,6 @@ export const useTodayStore = defineStore('today', () => {
 
   return {
     cards, candidatePool, insufficient, reason, tip, loading, groupVersion,
-    fetchToday, loadCandidatePool, shuffleLocal,
+    fetchToday, loadCandidatePool, shuffleLocal, updateCardContent,
   }
 })
