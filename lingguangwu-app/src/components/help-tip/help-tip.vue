@@ -7,7 +7,7 @@
         <text class="panel-title">灵光晤 · 使用说明</text>
 
         <view class="row"><text class="idx">1</text><text class="line">每天记录想法，写成卡片</text></view>
-        <view class="row"><text class="idx">2</text><text class="line">仓库满 5 张解锁推送功能，每天 08:00 推送一组（5 张），当天不会再刷新</text></view>
+        <view class="row"><text class="idx">2</text><text class="line">仓库满 5 张即可查看卡片，点「再来一组」可无限随机换一组</text></view>
         <view class="row"><text class="idx">3</text><text class="line">点卡片翻面看内容，再次点击可收起</text></view>
 
         <view class="ok-btn" @tap="close">知道了</view>

@@ -21,17 +21,11 @@
       <!-- 推送配置 -->
       <view class="settings-group">
         <text class="settings-group-title">卡片推送配置</text>
-
-        <picker class="setting-row" mode="selector" :range="rangeOptions" :value="rangeIndex" @change="onRangeChange">
-          <text class="row-label">时间范围</text>
-          <text class="settings-select">{{ rangeOptions[rangeIndex] }}</text>
-        </picker>
-
         <view class="setting-row">
-          <text class="row-label">每日张数</text>
+          <text class="row-label">每次张数</text>
           <text class="readonly-value">5 张（固定）</text>
         </view>
-        <text class="settings-note">修改后下次生成卡片时生效。</text>
+        <text class="settings-note">在「今日卡片」页点「再来一组」可无限随机换一组。</text>
       </view>
 
       <!-- 关于 -->
@@ -51,37 +45,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { api } from '../../api'
 import { useUserStore } from '../../stores'
 
 const sysInfo = uni.getSystemInfoSync()
 const statusBarHeight = Math.round((sysInfo.statusBarHeight ?? 20) * 750 / sysInfo.windowWidth)
 
-const rangeOptions = ['最近 30 天', '最近 90 天', '最近 365 天', '全部']
-const rangeValues = [30, 90, 365, -1]
-
 const userStore = useUserStore()
-const rangeIndex = ref(1)
-
-async function loadConfig() {
-  try {
-    const c = await api.get<any>('/config')
-    rangeIndex.value = Math.max(0, rangeValues.indexOf(c.rangeDays))
-  } catch { /* 读取配置失败时保持默认区间 */ }
-}
-loadConfig()
-
-async function saveConfig() {
-  await api.put('/config', {
-    rangeDays: rangeValues[rangeIndex.value],
-  })
-}
-function onRangeChange(e: any) { rangeIndex.value = e.detail.value; saveConfig() }
 
 function goBack() { uni.navigateBack() }
 function showUsage() {
-  uni.showModal({ title: '使用说明', content: '写下种子想法，每天与过往的卡片重逢。点卡片翻面看内容，再次点击可收起。', showCancel: false })
+  uni.showModal({ title: '使用说明', content: '写下种子想法，随时与过往的卡片重逢。点卡片翻面看内容，点「再来一组」可无限随机换一组。', showCancel: false })
 }
 function onClearCache() {
   uni.showModal({

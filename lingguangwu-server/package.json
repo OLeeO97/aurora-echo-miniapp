@@ -26,7 +26,6 @@
     "axios": "^1.21.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.4",
-    "node-cron": "^4.6.0",
     "prisma": "^5.22.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
@@ -36,7 +35,6 @@
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
     "@types/node": "^26.6.11",
-    "@types/node-cron": "^3.0.11",
     "@types/jest": "^29.5.14",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^9.1.0",

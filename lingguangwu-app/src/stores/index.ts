@@ -40,6 +40,7 @@ export interface DisplayCard {
 
 export const useTodayStore = defineStore('today', () => {
   const cards = ref<DisplayCard[]>([])
+  const candidatePool = ref<DisplayCard[]>([])
   const insufficient = ref(false)
   const reason = ref('')
   const tip = ref('')
@@ -54,20 +55,49 @@ export const useTodayStore = defineStore('today', () => {
     }
   }
 
+  /** 候选池 = 全量未删除卡片（复用仓库页的 /cards 接口） */
+  async function loadCandidatePool() {
+    try {
+      const list = await api.get<any[]>('/cards')
+      candidatePool.value = (Array.isArray(list) ? list : [])
+        .filter((c: any) => !c.deletedAt)
+        .map(normalize)
+    } catch (e) {
+      console.error('候选池加载失败', e)
+      candidatePool.value = []
+    }
+  }
+
+  /** 无限洗牌：纯随机，不排除已刷过的卡片 */
+  function shuffleLocal() {
+    if (candidatePool.value.length < 5) {
+      uni.showToast({ title: '候选卡片不足 5 张', icon: 'none' })
+      return false
+    }
+    const pool = [...candidatePool.value]
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[pool[i], pool[j]] = [pool[j], pool[i]]
+    }
+    cards.value = pool.slice(0, 5)
+    groupVersion.value += 1
+    return true
+  }
+
   async function fetchToday() {
     loading.value = true
     try {
-      const res = await api.get<any>('/today')
-      if (res?.insufficient) {
+      await loadCandidatePool()
+      if (candidatePool.value.length < 5) {
         insufficient.value = true
-        reason.value = res.reason || 'insufficient'
-        tip.value = res.tip || ''
+        reason.value = 'insufficient'
+        tip.value = '需要 5 条卡片才能开始随机推送'
         cards.value = []
       } else {
         insufficient.value = false
         reason.value = 'ok'
         tip.value = ''
-        cards.value = (res?.cards || []).map(normalize)
+        shuffleLocal()
       }
       groupVersion.value += 1
     } finally {
@@ -76,7 +106,7 @@ export const useTodayStore = defineStore('today', () => {
   }
 
   return {
-    cards, insufficient, reason, tip, loading, groupVersion,
-    fetchToday,
+    cards, candidatePool, insufficient, reason, tip, loading, groupVersion,
+    fetchToday, loadCandidatePool, shuffleLocal,
   }
 })
