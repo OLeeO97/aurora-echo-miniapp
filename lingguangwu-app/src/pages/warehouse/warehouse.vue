@@ -92,7 +92,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
+import { onShow } from '@dcloudio/uni-app'
 import { api } from '../../api'
 import CardModal from '../../components/card-modal/card-modal.vue'
 import HelpTip from '../../components/help-tip/help-tip.vue'
@@ -114,11 +114,6 @@ const selectMode = ref(false)
 const selectedIds = ref<string[]>([])
 
 onShow(() => { loadData() })
-onPullDownRefresh(async () => {
-  await loadData()
-  uni.stopPullDownRefresh()
-})
-
 async function loadData() {
   try {
     const [stats, cards, trash] = await Promise.all([

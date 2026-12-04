@@ -10,7 +10,6 @@
       "path": "pages/today/today",
       "style": {
         "navigationBarTitleText": "灵光晤",
-        "enablePullDownRefresh": true,
         "navigationStyle": "custom"
       }
     },
@@ -25,7 +24,6 @@
       "path": "pages/warehouse/warehouse",
       "style": {
         "navigationBarTitleText": "灵光仓库",
-        "enablePullDownRefresh": true,
         "navigationStyle": "custom"
       }
     },

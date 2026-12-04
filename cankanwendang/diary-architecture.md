@@ -26,6 +26,10 @@
 > - 数据库模型与 API 契约不变：`cards.content` / `ideas.content` / `/cards` / `/ideas/:id` 名称保持不变，仅小程序 UI 文案调整。
 > - 弹层高度调整为屏幕 82%、上限 88%，详情卡 flex 填充；遮罩 `z-index: 1000` 高于 tabBar 的 999，避免底部穿帮。
 
+> ## ⚠️ V9 变更说明（2026-12-04）——现行行为以此为准
+> - `pages.json` 已移除今日回响页与灵光仓库页的 `enablePullDownRefresh`，对应 `onPullDownRefresh` 监听与 `uni.stopPullDownRefresh()` 一并删除。
+> - 今日回响页仅在进入页面、`onShow` 候选池校验、删除补位和点击「再来一组」时更新当前组；不再有下拉整组重洗入口。
+
 > **V4 正式切换声明（2026-11-27）**：本文档已从 V3.x 的微信云开发方案**正式切换**为「平台无关后端 + 可替换前端」架构。技术框架以 `dev-roadmap.html`（技术框架 V2）为准：前端 uni-app（Vue 3 + TypeScript）一套代码编译微信小程序与 iOS/Android APP；后端 NestJS + REST/OpenAPI + JWT + PostgreSQL/Prisma + node-cron + Docker Compose。**后端一次成型，跨端时后端零改动，只换前端编译目标与 `platform/` 适配。** 本文的**产品规则、卡片分类派生、交互约定、视觉口径、页面与组件清单**沿用 V3.5 定稿内容，全部保留；仅把云端实现、鉴权、数据模型、任务与部署迁移到新栈。V3.x 中「微信云开发 / 云函数 / 云数据库 / `_openid` 隔离 / `wx.cloud` 调用」全部作废，**请勿按旧云函数章节开工**。
 
 - **项目名称**：`lingguangwu`（前端仓库 `lingguangwu-app`，后端仓库 `lingguangwu-server`）

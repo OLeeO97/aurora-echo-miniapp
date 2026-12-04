@@ -41,9 +41,9 @@
         </view>
 
         <view class="again-wrap">
-          <view class="again-btn" @tap="onShuffle">
+          <view class="again-btn" :class="{ loading: swapping || replacing }" @tap="onShuffle">
             <text class="again-icon">↻</text>
-            <text>再来一组</text>
+            <text>{{ swapping || replacing ? '处理中...' : '再来一组' }}</text>
           </view>
         </view>
       </view>
@@ -64,7 +64,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue'
-import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
+import { onShow } from '@dcloudio/uni-app'
 import { useTodayStore, useUserStore } from '../../stores'
 import FanCard from '../../components/fan-card/fan-card.vue'
 import CardModal from '../../components/card-modal/card-modal.vue'
@@ -118,13 +118,6 @@ onShow(async () => {
     todayStore.fetchToday()
   }
 })
-onPullDownRefresh(async () => {
-  clearFlips()
-  localShuffled.value = false
-  await todayStore.fetchToday()
-  uni.stopPullDownRefresh()
-})
-
 /** 页面层控制扇形定位 */
 function slotStyle(idx: number) {
   // 中心点用百分比，配合 translateX(-50%) 居中；1/4/3/5 分区对称
@@ -196,7 +189,7 @@ async function onCardDeleted(card: any, deletedId?: string) {
     await nextTick()
     await sleep(50)
     replacingIdx.value = null
-    await sleep(520)
+    await sleep(260)
   } finally {
     replacingIdx.value = null
     replacing.value = false
@@ -230,7 +223,7 @@ async function onShuffle() {
     enteringCount.value = i
     await sleep(100)
   }
-  await sleep(460)
+  await sleep(220)
 
   swapping.value = false
 }
@@ -287,4 +280,15 @@ function goSettings() { uni.navigateTo({ url: '/pages/settings/settings' }) }
   box-shadow: 0 4rpx 10rpx rgba(184,122,63,0.12);
 }
 .again-icon { font-size: 30rpx; }
+.again-btn.loading {
+  opacity: 0.72;
+  background: #FBF8F1;
+}
+.again-btn.loading .again-icon {
+  display: inline-block;
+  animation: againSpin 0.8s linear infinite;
+}
+@keyframes againSpin {
+  to { transform: rotate(360deg); }
+}
 </style>
