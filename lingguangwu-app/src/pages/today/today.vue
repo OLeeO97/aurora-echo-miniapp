@@ -92,16 +92,20 @@ function todayKey() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
 }
 function flipKey() { return `${FLIP_KEY_PREFIX}${userStore.userId}_${todayKey()}` }
+function clearFlips() {
+  flippedSet.value = []
+  uni.setStorageSync(flipKey(), flippedSet.value)
+}
 
 onMounted(() => {
-  const saved = uni.getStorageSync(flipKey())
-  flippedSet.value = Array.isArray(saved) ? saved : []
+  clearFlips()
   localShuffled.value = false
   todayStore.fetchToday()
 })
 onShow(async () => {
   if (todayStore.loading) return
   if (!localShuffled.value) {
+    clearFlips()
     todayStore.fetchToday()
     return
   }
@@ -109,10 +113,12 @@ onShow(async () => {
   await todayStore.loadCandidatePool()
   if (todayStore.candidatePool.length < 5) {
     // 候选不足（如刚删了卡片）→ 回到空状态
+    clearFlips()
     todayStore.fetchToday()
   }
 })
 onPullDownRefresh(async () => {
+  clearFlips()
   localShuffled.value = false
   await todayStore.fetchToday()
   uni.stopPullDownRefresh()
@@ -173,8 +179,7 @@ async function onShuffle() {
 
   todayStore.shuffleLocal()
   localShuffled.value = true
-  flippedSet.value = []
-  uni.setStorageSync(flipKey(), flippedSet.value)
+  clearFlips()
 
   entering.value = true
   exiting.value = false
