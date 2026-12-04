@@ -104,15 +104,13 @@ onMounted(() => {
 })
 onShow(async () => {
   if (todayStore.loading) return
-  if (!localShuffled.value) {
-    clearFlips()
-    todayStore.fetchToday()
-    return
-  }
-  // 已经洗过牌：只重新核对候选池，不换掉当前这组
   await todayStore.loadCandidatePool()
   if (todayStore.candidatePool.length < 5) {
     // 候选不足（如刚删了卡片）→ 回到空状态
+    clearFlips()
+    todayStore.fetchToday()
+  } else if (todayStore.cards.length === 0) {
+    // 当前是空状态但候选已够（如刚写完第 5 张）→ 出一组
     clearFlips()
     todayStore.fetchToday()
   }
